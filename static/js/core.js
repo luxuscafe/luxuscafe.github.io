@@ -317,4 +317,29 @@
   LX.THEMES = ["food", "cold", "soda", "juice", "mojito", "energy", "hot", "iced", "shake", "dessert", "icecream", "hookah"];
 
   document.addEventListener("DOMContentLoaded", () => LX.setLang(LX.lang, false));
+
+  // ------------------------------------------------------------------ installable app (captain / kitchen / cashier / admin)
+  const hasManifest = !!document.querySelector('link[rel="manifest"]');
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  if (hasManifest && "serviceWorker" in navigator && window.isSecureContext) {
+    navigator.serviceWorker.register("/sw.js").catch(() => {});
+  }
+  if (hasManifest && !standalone) {
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      if (document.querySelector(".lx-install")) return;
+      const label = { ku: "دابەزاندنا ئەپێ", ar: "تثبيت التطبيق", en: "Install app" }[LX.lang] || "Install app";
+      const b = document.createElement("button");
+      b.className = "lx-install";
+      b.innerHTML = `📲 ${label}<span>✕</span>`;
+      b.style.cssText = "position:fixed;z-index:9999;left:14px;bottom:calc(96px + env(safe-area-inset-bottom));padding:11px 16px;border:0;" +
+        "border-radius:14px;background:linear-gradient(135deg,#f3d27a,#b8892b);color:#1a1206;font:700 14px inherit;box-shadow:0 8px 30px rgba(0,0,0,.5);display:flex;gap:12px;align-items:center";
+      b.onclick = async (ev) => {
+        b.remove();
+        if (ev.target.tagName === "SPAN") return;
+        e.prompt();
+      };
+      document.body.appendChild(b);
+    });
+  }
 })();
