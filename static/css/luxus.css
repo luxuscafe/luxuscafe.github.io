@@ -71,10 +71,10 @@ a { color: inherit; }
 .icon-btn .ic { width: 20px; height: 20px; }
 /* WhatsApp links (every phone number) */
 .wa-link { display: inline-flex; align-items: center; gap: 7px; color: #25d366; font-weight: 600; text-decoration: none; }
-.wa-link .ic { width: 18px; height: 18px; color: #25d366; flex: none; }
+.wa-link .wa-logo { width: 22px; height: 22px; flex: none; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.35)); }
+.info-chip.wa-link .wa-logo { width: 20px; height: 20px; }
 .wa-link.btn, .wa-link.info-chip { border-color: rgba(37, 211, 102, 0.45); background: rgba(37, 211, 102, 0.1); }
 .wa-link.btn:hover, .wa-link.info-chip:hover { border-color: #25d366; background: rgba(37, 211, 102, 0.18); color: #5ff59a; }
-.info-chip.wa-link .ic { width: 17px; height: 17px; color: #25d366; }
 .info-chip.insta .ic { color: #e4405f; }
 /* notifications bell: gold = on, red line = blocked, grey = off */
 .bell-btn { position: relative; }

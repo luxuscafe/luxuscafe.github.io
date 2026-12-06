@@ -469,7 +469,7 @@
           const p = S.settings.phone;
           LX.toast(LX.errText(e.code) + (e.code === "network" && p ? ` – WhatsApp ${p}` : ""), "err", 6000); LX.sound("err");
           if (e.code === "network" && LX.waLink(p)) {  // the cafe system is off: send the booking by WhatsApp instead
-            window.open(LX.waLink(p, `${t("res_title")}: ${t("rk_" + sel)} · ${f.name} · ${f.date} ${f.time || ""} · ${f.guests || ""} · ${f.notes || ""}`), "_blank");
+            location.assign(LX.waLink(p,`${t("res_title")}: ${t("rk_" + sel)} · ${f.name} · ${f.date} ${f.time || ""} · ${f.guests || ""} · ${f.notes || ""}`));
           }
           return false;
         }

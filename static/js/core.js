@@ -27,12 +27,30 @@
     else if (n.startsWith("0")) n = "964" + n.slice(1);
     return n.length >= 8 ? `https://wa.me/${n}${text ? "?text=" + encodeURIComponent(text) : ""}` : "";
   };
-  /** A phone number shown as a green WhatsApp button (with the logo). */
+  /** A phone number shown as a green WhatsApp button (with the WhatsApp logo). */
   LX.waBtn = (phone, cls = "", label) => {
     const url = LX.waLink(phone);
     if (!url) return LX.esc(phone || "");
-    return `<a class="wa-link ${cls}" href="${url}" target="_blank" rel="noopener">${LX.icon("whatsapp")}<span dir="ltr">${LX.esc(label || phone)}</span></a>`;
+    return `<a class="wa-link ${cls}" href="${url}" data-wa="${url.split("/").pop()}" target="_blank" rel="noopener">${LX.waLogo()}<span dir="ltr">${LX.esc(label || phone)}</span></a>`;
   };
+  /** The real WhatsApp logo: green bubble with the white phone. */
+  LX.waLogo = () => `<svg class="wa-logo" viewBox="0 0 32 32" aria-hidden="true"><path fill="#25D366" d="M16 2.5C8.56 2.5 2.5 8.53 2.5 15.94c0 2.37.62 4.68 1.8 6.72L2.4 29.5l7.02-1.84a13.5 13.5 0 006.58 1.68c7.44 0 13.5-6.03 13.5-13.44S23.44 2.5 16 2.5z"/><path fill="#fff" d="M16 4.9c-6.1 0-11.06 4.94-11.06 11.03 0 2.2.65 4.3 1.86 6.1l.29.43-1.12 4.1 4.22-1.1.42.25a11.05 11.05 0 005.39 1.4h.01c6.1 0 11.06-4.95 11.06-11.04S22.1 4.9 16 4.9zm0 20.17h-.01a9.2 9.2 0 01-4.69-1.29l-.34-.2-3.48.92.93-3.4-.22-.35a9.12 9.12 0 01-1.41-4.86c0-5.06 4.12-9.17 9.22-9.17 2.46 0 4.77.96 6.5 2.69a9.1 9.1 0 012.7 6.49c0 5.06-4.13 9.17-9.2 9.17z"/><path fill="#fff" d="M21.05 18.07c-.28-.14-1.64-.81-1.89-.9-.25-.1-.44-.14-.62.14-.18.27-.71.9-.87 1.08-.16.19-.32.21-.6.07-.28-.14-1.17-.43-2.22-1.37-.82-.73-1.38-1.63-1.54-1.91-.16-.28-.02-.43.12-.57.13-.12.28-.32.42-.48.14-.16.18-.28.28-.46.09-.19.05-.35-.02-.49-.07-.14-.62-1.5-.85-2.05-.23-.54-.45-.46-.62-.47h-.53c-.18 0-.48.07-.74.35-.25.27-.97.95-.97 2.31 0 1.37.99 2.68 1.13 2.87.14.18 1.95 2.98 4.73 4.18.66.28 1.18.45 1.58.58.66.21 1.27.18 1.74.11.53-.08 1.64-.67 1.87-1.32.23-.64.23-1.2.16-1.31-.07-.12-.25-.19-.53-.33z"/></svg>`;
+  // Phones: open the WhatsApp app itself (wa.me inside Instagram / installed apps sometimes stays on a web page).
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest && e.target.closest("a[data-wa]");
+    if (!a) return;
+    const num = a.dataset.wa, web = a.href, ua = navigator.userAgent;
+    if (/Android/i.test(ua)) {
+      e.preventDefault();
+      location.href = `intent://send/?phone=${num}#Intent;scheme=whatsapp;S.browser_fallback_url=${encodeURIComponent(web)};end`;
+    } else if (/iPhone|iPad|iPod/i.test(ua)) {
+      e.preventDefault();
+      const t0 = Date.now();
+      location.href = `whatsapp://send?phone=${num}`;
+      setTimeout(() => { if (!document.hidden && Date.now() - t0 < 2500) location.href = web; }, 1500);  // no WhatsApp app
+    }
+    // computers: the normal link (WhatsApp Desktop / WhatsApp Web)
+  });
   LX.instaLink = (handle) => {
     const h = String(handle || "").trim().replace(/^@/, "").replace(/^https?:\/\/(www\.)?instagram\.com\//i, "").split(/[/?#]/)[0];
     return /^[A-Za-z0-9._]{1,30}$/.test(h) ? { url: `https://www.instagram.com/${h}/`, name: "@" + h } : null;
