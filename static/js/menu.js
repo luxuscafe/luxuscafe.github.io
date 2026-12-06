@@ -71,7 +71,8 @@
             <button class="svc" data-call="bill">${icon("receipt")}<span>${t("request_bill")}</span></button>
             <button class="svc" data-call="coal">${icon("flame")}<span>${t("hookah_coal")}</span></button>
           </div>` : ""}
-        ${!S.canOrder ? `<div class="public-hint">${icon("qr")}<div>${S.table ? t("ordering_off") : t("public_hint")}</div></div>` : ""}
+        ${!S.canOrder ? `<div class="public-hint ${S.table && S.ordering && !S.tableOpen ? "closed" : ""}">${icon(S.table && S.ordering && !S.tableOpen ? "lock" : "qr")}<div>${
+          S.table ? (S.ordering && !S.tableOpen ? t("table_closed_hint") : t("ordering_off")) : t("public_hint")}</div></div>` : ""}
       </section>
       <div class="cats-wrap"><nav class="cats" id="cats"></nav></div>
       <div class="cat-head" id="catHead"></div>
@@ -386,6 +387,11 @@
         S.stages[o.id] = o.stage;
       });
       S.orders = r.orders; S.billTotal = r.total; S.openCalls = r.open_calls || [];
+      if (typeof r.open === "boolean" && r.open !== S.tableOpen) {  // the captain opened / closed this table
+        S.tableOpen = r.open; S.canOrder = S.ordering && r.open;
+        const y = scrollY; renderShell(); selectCat(S.cat, false); scrollTo(0, y); updateCartBar();
+        if (r.open) { LX.toast(t("table_opened_customer"), "ok", 4000); LX.sound("ok"); }
+      }
       updateOrdersFab(); markCalls();
       if (ordersModal) ordersModal.body.innerHTML = ordersHtml();
     } catch (e) { /* offline: try later */ }
@@ -493,7 +499,7 @@
     if (TOKEN) {
       try {
         const r = await LX.api("GET", `/api/t/${encodeURIComponent(TOKEN)}`);
-        S.table = r.table; S.canOrder = r.ordering;
+        S.table = r.table; S.ordering = r.ordering; S.tableOpen = r.open !== false; S.canOrder = r.ordering && S.tableOpen;
       } catch (e) { LX.toast(t("table_invalid"), "err", 4000); }
     }
     renderShell();

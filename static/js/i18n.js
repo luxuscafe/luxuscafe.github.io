@@ -238,3 +238,29 @@ Object.assign(window.LX_ERRORS.en, {
   push_unavailable: "Notifications are not available on the system", folder_not_found: "Folder not found",
   backup_copy_failed: "Could not copy the backup to the folder", backup_dir_not_set: "Choose the second backup folder first",
 });
+
+// ---- QR ordering per table (open / close) + staff only through Tailscale
+Object.assign(window.LX_STRINGS.ku, {
+  qr_open: "QR ڤەکری", qr_closed: "QR گرتی", qr_open_count: "مێزێن ڤەکری بۆ QR", open_all: "هەمی مێزان ڤەکە", close_all: "هەمی مێزان بگرە",
+  open_all_hint: "هەر کەسەکێ QR هەبیت دشێت داخوازێ بکەت، هەتا ژ مالێ ژی", close_all_hint: "کەس نەشێت ب QR داخوازێ بکەت هەتا کاپتن مێزێ ڤەکەت",
+  table_opened: "مێز هاتە ڤەکرن بۆ QR ✓", table_closed_ok: "مێز هاتە گرتن ✓",
+  table_closed_hint: "ئەڤ مێزە هێشتا بۆ داخوازکرنێ نەهاتیە ڤەکرن – داخوازێ ژ کاپتنی بکە دا بۆ تە ڤەکەت. دشێی مینیوێ ببینی.",
+  table_opened_customer: "مێزا تە هاتە ڤەکرن – نوکە دشێی داخوازێ بکەی ✓",
+});
+Object.assign(window.LX_STRINGS.ar, {
+  qr_open: "QR مفتوح", qr_closed: "QR مقفول", qr_open_count: "طاولات مفتوحة للـ QR", open_all: "فتح كل الطاولات", close_all: "قفل كل الطاولات",
+  open_all_hint: "أي شخص عنده QR الطاولة يقدر يطلب، حتى من البيت", close_all_hint: "لا أحد يقدر يطلب بالـ QR حتى يفتح الكابتن طاولته",
+  table_opened: "تم فتح الطاولة للطلب ✓", table_closed_ok: "تم قفل الطاولة ✓",
+  table_closed_hint: "هذه الطاولة غير مفعّلة للطلب بعد – اطلب من الكابتن يفعّلها لك. يمكنك تصفح المنيو الآن.",
+  table_opened_customer: "تم تفعيل طاولتك – تقدر تطلب الآن ✓",
+});
+Object.assign(window.LX_STRINGS.en, {
+  qr_open: "QR open", qr_closed: "QR closed", qr_open_count: "Tables open for QR", open_all: "Open all tables", close_all: "Close all tables",
+  open_all_hint: "Anyone with a table QR can order, even from home", close_all_hint: "Nobody can order by QR until the captain opens the table",
+  table_opened: "Table opened for orders ✓", table_closed_ok: "Table closed ✓",
+  table_closed_hint: "This table is not open for ordering yet – ask the waiter to open it. You can browse the menu meanwhile.",
+  table_opened_customer: "Your table is open – you can order now ✓",
+});
+Object.assign(window.LX_ERRORS.ku, { table_closed: "ئەڤ مێزە بۆ داخوازکرنێ نەهاتیە ڤەکرن – داخوازێ ژ کاپتنی بکە", not_found: "نەهاتە دیتن" });
+Object.assign(window.LX_ERRORS.ar, { table_closed: "هذه الطاولة غير مفعّلة للطلب – اطلب من الكابتن يفعّلها", not_found: "غير موجود" });
+Object.assign(window.LX_ERRORS.en, { table_closed: "This table is not open for ordering – ask the waiter", not_found: "Not found" });

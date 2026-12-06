@@ -33,6 +33,16 @@
     if (!url) return LX.esc(phone || "");
     return `<a class="wa-link ${cls}" href="${url}" data-wa="${url.split("/").pop()}" target="_blank" rel="noopener">${LX.waLogo()}<span dir="ltr">${LX.esc(label || phone)}</span></a>`;
   };
+  /** Cashier / captain: button that opens or closes one table for QR orders. */
+  LX.qrToggle = (tb) => tb ? `<button class="btn sm qr-toggle ${tb.qr_open ? "green" : ""}" data-qr="${tb.id}" data-open="${tb.qr_open ? 1 : 0}">
+    ${LX.icon(tb.qr_open ? "unlock" : "lock")} ${LX.t(tb.qr_open ? "qr_open" : "qr_closed")}</button>` : "";
+  LX.bindQrToggle = (root, after) => LX.$$("[data-qr]", root).forEach((b) => (b.onclick = async () => {
+    const open = b.dataset.open !== "1";
+    await LX.try(() => LX.api("POST", `/api/tables/${b.dataset.qr}/qr`, { open }), LX.t(open ? "table_opened" : "table_closed_ok"));
+    b.dataset.open = open ? "1" : "0"; b.classList.toggle("green", open);
+    b.innerHTML = `${LX.icon(open ? "unlock" : "lock")} ${LX.t(open ? "qr_open" : "qr_closed")}`;
+    if (after) after();
+  }));
   /** The real WhatsApp logo: green bubble with the white phone. */
   LX.waLogo = () => `<svg class="wa-logo" viewBox="0 0 32 32" aria-hidden="true"><path fill="#25D366" d="M16 2.5C8.56 2.5 2.5 8.53 2.5 15.94c0 2.37.62 4.68 1.8 6.72L2.4 29.5l7.02-1.84a13.5 13.5 0 006.58 1.68c7.44 0 13.5-6.03 13.5-13.44S23.44 2.5 16 2.5z"/><path fill="#fff" d="M16 4.9c-6.1 0-11.06 4.94-11.06 11.03 0 2.2.65 4.3 1.86 6.1l.29.43-1.12 4.1 4.22-1.1.42.25a11.05 11.05 0 005.39 1.4h.01c6.1 0 11.06-4.95 11.06-11.04S22.1 4.9 16 4.9zm0 20.17h-.01a9.2 9.2 0 01-4.69-1.29l-.34-.2-3.48.92.93-3.4-.22-.35a9.12 9.12 0 01-1.41-4.86c0-5.06 4.12-9.17 9.22-9.17 2.46 0 4.77.96 6.5 2.69a9.1 9.1 0 012.7 6.49c0 5.06-4.13 9.17-9.2 9.17z"/><path fill="#fff" d="M21.05 18.07c-.28-.14-1.64-.81-1.89-.9-.25-.1-.44-.14-.62.14-.18.27-.71.9-.87 1.08-.16.19-.32.21-.6.07-.28-.14-1.17-.43-2.22-1.37-.82-.73-1.38-1.63-1.54-1.91-.16-.28-.02-.43.12-.57.13-.12.28-.32.42-.48.14-.16.18-.28.28-.46.09-.19.05-.35-.02-.49-.07-.14-.62-1.5-.85-2.05-.23-.54-.45-.46-.62-.47h-.53c-.18 0-.48.07-.74.35-.25.27-.97.95-.97 2.31 0 1.37.99 2.68 1.13 2.87.14.18 1.95 2.98 4.73 4.18.66.28 1.18.45 1.58.58.66.21 1.27.18 1.74.11.53-.08 1.64-.67 1.87-1.32.23-.64.23-1.2.16-1.31-.07-.12-.25-.19-.53-.33z"/></svg>`;
   // Phones: open the WhatsApp app itself (wa.me inside Instagram / installed apps sometimes stays on a web page).
@@ -71,7 +81,15 @@
 
   // ------------------------------------------------------------------ API
   LX.tokenKey = "lx_token";
-  LX.token = () => localStorage.getItem(LX.tokenKey) || "";
+  // The login lives only while this window / tab is open: closing it means the PIN again next time.
+  try { localStorage.removeItem(LX.tokenKey); } catch (e) {}  // logins kept by the older version
+  LX.token = () => sessionStorage.getItem(LX.tokenKey) || "";
+  /** Locks the screen (logout) after `minutes` without touch / mouse / keys. */
+  LX.idleLock = (minutes) => {
+    let last = Date.now();
+    ["pointerdown", "keydown", "wheel", "touchstart"].forEach((ev) => document.addEventListener(ev, () => (last = Date.now()), { passive: true, capture: true }));
+    setInterval(() => { if (LX.token() && Date.now() - last > minutes * 60000) LX.logout(); }, 20000);
+  };
   LX.onUnauthorized = null;
   LX.api = async (method, path, body, opts = {}) => {
     const headers = {};
@@ -224,7 +242,7 @@
           LX.toast(LX.t("device_approved"), "ok", 3500);
         }
         if (roles && r.staff.role !== "manager" && !roles.includes(r.staff.role)) { const er = new Error("forbidden"); er.code = "forbidden"; throw er; }
-        localStorage.setItem(LX.tokenKey, r.token);
+        sessionStorage.setItem(LX.tokenKey, r.token);
         scr.classList.add("out");
         setTimeout(() => scr.remove(), 500);
         if (r.weak_pin) setTimeout(() => LX.toast(LX.t("weak_pin_warn"), "warn", 7000), 900);
@@ -239,19 +257,19 @@
   });
 
   LX.requireStaff = async ({ title, roles }) => {
-    LX.onUnauthorized = () => { localStorage.removeItem(LX.tokenKey); location.reload(); };
+    LX.onUnauthorized = () => { sessionStorage.removeItem(LX.tokenKey); location.reload(); };
     if (LX.token()) {
       try {
         const me = await LX.api("GET", "/api/me", undefined, { noAuthRedirect: true });
         if (!roles || me.role === "manager" || roles.includes(me.role)) return me;
-      } catch (e) { if (e.code !== "network") localStorage.removeItem(LX.tokenKey); else throw e; }
+      } catch (e) { if (e.code !== "network") sessionStorage.removeItem(LX.tokenKey); else throw e; }
     }
     return LX.login({ title, roles });
   };
   LX.logout = async () => {
     try { await LX.push.off(true); } catch (e) {}  // a logged-out phone gets no more notifications
     try { await LX.api("POST", "/api/logout"); } catch (e) {}
-    localStorage.removeItem(LX.tokenKey); location.reload();
+    sessionStorage.removeItem(LX.tokenKey); location.reload();
   };
   /** A random key that stays on this phone / tablet: the manager approves it once. */
   LX.deviceKey = () => {
@@ -412,6 +430,8 @@
     trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
     edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>',
     eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    lock: '<rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 018 0v3"/><path d="M12 14.5v2.5"/>',
+    unlock: '<rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 017.6-1.7"/><path d="M12 14.5v2.5"/>',
     clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/>',
     list: '<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',
     toggle: '<rect x="2.5" y="7" width="19" height="10" rx="5"/><circle cx="16.5" cy="12" r="3"/>',
