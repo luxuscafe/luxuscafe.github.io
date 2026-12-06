@@ -69,6 +69,14 @@ a { color: inherit; }
   border: 1px solid var(--line); transition: transform 0.15s, background 0.2s; position: relative; }
 .icon-btn:active { transform: scale(0.92); }
 .icon-btn .ic { width: 20px; height: 20px; }
+/* notifications bell: gold = on, red line = blocked, grey = off */
+.bell-btn { position: relative; }
+.bell-btn i { position: absolute; top: 8px; inset-inline-end: 8px; width: 8px; height: 8px; border-radius: 50%; background: var(--dim); }
+.bell-btn[data-state="on"] { color: var(--gold); border-color: rgba(212, 175, 55, 0.5); }
+.bell-btn[data-state="on"] i { background: var(--green); box-shadow: 0 0 8px var(--green); }
+.bell-btn[data-state="off"] i { background: var(--orange); animation: bellPulse 1.6s ease-in-out infinite; }
+.bell-btn[data-state="denied"] i, .bell-btn[data-state="unsupported"] i { background: var(--red); }
+@keyframes bellPulse { 50% { transform: scale(1.6); opacity: 0.4; } }
 .badge { position: absolute; top: -6px; inset-inline-end: -6px; min-width: 20px; height: 20px; border-radius: 10px; background: var(--red);
   color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; padding: 0 5px; box-shadow: 0 0 0 3px var(--bg); }
 .badge:empty, .badge[data-n="0"] { display: none; }

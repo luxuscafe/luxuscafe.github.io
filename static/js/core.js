@@ -175,13 +175,23 @@
       </div></div>`);
     LX.$(".slot-lang", scr).replaceWith(LX.langSwitch());
     const pad = LX.pinPad(async (pin, reset) => {
+      const body = { pin, device: LX.deviceKey() };
       try {
-        const r = await LX.api("POST", "/api/login", { pin }, { noAuthRedirect: true });
+        let r;
+        try { r = await LX.api("POST", "/api/login", body, { noAuthRedirect: true }); }
+        catch (e) {
+          if (e.code !== "device_untrusted") throw e;
+          // a phone / tablet used for the first time: the manager approves it once with his PIN
+          const mp = await LX.pinPrompt(LX.t("approve_device"));
+          if (!mp) throw e;
+          r = await LX.api("POST", "/api/login", { ...body, manager_pin: mp }, { noAuthRedirect: true });
+          LX.toast(LX.t("device_approved"), "ok", 3500);
+        }
         if (roles && r.staff.role !== "manager" && !roles.includes(r.staff.role)) { const er = new Error("forbidden"); er.code = "forbidden"; throw er; }
         localStorage.setItem(LX.tokenKey, r.token);
         scr.classList.add("out");
         setTimeout(() => scr.remove(), 500);
-        if (r.default_pin) setTimeout(() => LX.toast("⚠ PIN 1234/1111/2222/3333 → change it in Admin", "warn", 6000), 900);
+        if (r.weak_pin) setTimeout(() => LX.toast(LX.t("weak_pin_warn"), "warn", 7000), 900);
         resolve(r.staff);
       } catch (e) {
         LX.$(".login-err", scr).textContent = LX.errText(e.code);
@@ -202,7 +212,83 @@
     }
     return LX.login({ title, roles });
   };
-  LX.logout = async () => { try { await LX.api("POST", "/api/logout"); } catch (e) {} localStorage.removeItem(LX.tokenKey); location.reload(); };
+  LX.logout = async () => {
+    try { await LX.push.off(true); } catch (e) {}  // a logged-out phone gets no more notifications
+    try { await LX.api("POST", "/api/logout"); } catch (e) {}
+    localStorage.removeItem(LX.tokenKey); location.reload();
+  };
+  /** A random key that stays on this phone / tablet: the manager approves it once. */
+  LX.deviceKey = () => {
+    let k = localStorage.getItem("lx_device_key");
+    if (!k) {
+      const a = new Uint8Array(24); crypto.getRandomValues(a);
+      k = Array.from(a, (b) => b.toString(16).padStart(2, "0")).join("");
+      localStorage.setItem("lx_device_key", k);
+    }
+    return k;
+  };
+
+  // ------------------------------------------------------------------ notifications (Web Push)
+  const b64ToBytes = (s) => { const p = "=".repeat((4 - (s.length % 4)) % 4); const r = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(r, (c) => c.charCodeAt(0)); };
+  LX.push = {
+    supported: () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window && window.isSecureContext,
+    state: () => !LX.push.supported() ? "unsupported" : Notification.permission === "denied" ? "denied"
+      : localStorage.getItem("lx_push") === "1" && Notification.permission === "granted" ? "on" : "off",
+    async reg() {
+      const r = await navigator.serviceWorker.register("/sw.js");
+      await navigator.serviceWorker.ready;
+      return r;
+    },
+    async on(test) {
+      if (!LX.push.supported()) throw Object.assign(new Error("push_unsupported"), { code: "push_unsupported" });
+      const perm = await Notification.requestPermission();
+      if (perm !== "granted") throw Object.assign(new Error("push_denied"), { code: "push_denied" });
+      const { key, ready } = await LX.api("GET", "/api/push/key");
+      if (!ready) throw Object.assign(new Error("push_unavailable"), { code: "push_unavailable" });
+      const reg = await LX.push.reg();
+      let sub = await reg.pushManager.getSubscription();
+      const want = b64ToBytes(key);
+      if (sub && sub.options && sub.options.applicationServerKey) {
+        const have = new Uint8Array(sub.options.applicationServerKey);
+        if (have.length !== want.length || have.some((v, i) => v !== want[i])) { await sub.unsubscribe(); sub = null; }
+      }
+      if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: want });
+      await LX.api("POST", "/api/push/subscribe", { subscription: sub.toJSON(), lang: LX.lang, test: !!test });
+      localStorage.setItem("lx_push", "1");
+    },
+    async off(keepPref) {
+      if (!LX.push.supported()) return;
+      const reg = await navigator.serviceWorker.getRegistration("/");
+      const sub = reg && (await reg.pushManager.getSubscription());
+      if (sub) { try { await LX.api("POST", "/api/push/unsubscribe", { endpoint: sub.endpoint }); } catch (e) {} await sub.unsubscribe(); }
+      if (!keepPref) localStorage.setItem("lx_push", "0");
+    },
+    /** After login: renew silently if this device had notifications on (the login may be a different person). */
+    async refresh() { if (LX.push.state() === "on") { try { await LX.push.on(false); } catch (e) {} } },
+  };
+  /** Bell button for the staff screens: turns notifications on / off for this device. */
+  LX.bellButton = () => {
+    const b = LX.h(`<button class="icon-btn bell-btn" title="${LX.esc(LX.t("notifications"))}">${LX.icon("bell")}<i></i></button>`);
+    const paint = () => { const s = LX.push.state(); b.dataset.state = s; b.title = LX.t("notif_" + s); };
+    b.onclick = async () => {
+      const s = LX.push.state();
+      if (s === "unsupported") return LX.toast(LX.t("notif_unsupported"), "warn", 6000);
+      if (s === "denied") return LX.toast(LX.t("notif_denied"), "warn", 6000);
+      try {
+        if (s === "on") { await LX.push.off(); LX.toast(LX.t("notif_off"), "info"); }
+        else { await LX.push.on(true); LX.toast(LX.t("notif_on"), "ok", 4000); }
+      } catch (e) { LX.toast(LX.errText(e.code) || LX.t("notif_denied"), "err", 5000); }
+      paint();
+    };
+    paint();
+    setTimeout(() => LX.push.refresh().then(paint), 1500);
+    return b;
+  };
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.addEventListener("message", (e) => {
+      if (e.data && e.data.type === "open" && e.data.url && e.data.url.includes("#")) location.hash = e.data.url.split("#")[1];
+    });
+  }
 
   // ------------------------------------------------------------------ language switch
   LX.langSwitch = () => {

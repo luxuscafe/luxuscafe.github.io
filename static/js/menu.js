@@ -24,7 +24,13 @@
   const cartTotal = () => S.cart.reduce((a, l) => a + l.qty * ((itemById(l.item_id) || {}).price || 0), 0);
   const secondary = (o) => (LX.lang === "en" ? o.name_ar : o.name_en);
   const priceHtml = (p) => `<span class="price">${num(p)}<small>${t("currency")}</small></span>`;
-  const artHtml = (item, cat) => item.image ? `<img src="${esc(item.image)}" alt="" loading="lazy">` : icon((cat || {}).theme || "food");
+  // Customers on the internet get the photos from the GitHub copy (fast CDN); inside the cafe they come from the PC.
+  const LOCAL_HOST = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname);
+  const imgSrc = (p) => { const c = S.settings.cdn; return c && !window.LX_STATIC && !LOCAL_HOST && /^\/(static\/img|uploads)\//.test(p) ? c + p : p; };
+  const artHtml = (item, cat) => item.image
+    ? `<img src="${esc(imgSrc(item.image))}" data-fb="${esc(item.image)}" onerror="this.onerror=null;this.src=this.dataset.fb" alt="" loading="lazy">`
+    : icon((cat || {}).theme || "food");
+  const mapsUrl = () => (/^https:\/\//.test(S.settings.maps_url || "") ? S.settings.maps_url : "");
 
   // ---------------------------------------------------------------- splash
   if (!sessionStorage.getItem("lx_splash")) {
@@ -45,6 +51,7 @@
         ${LX.logo("sm")}
         <div class="grow"></div>
         ${S.table ? `<span class="table-badge">${icon("table")} ${t("table")} ${S.table.number}</span>` : ""}
+        ${mapsUrl() ? `<a class="icon-btn" href="${esc(mapsUrl())}" target="_blank" rel="noopener" aria-label="${esc(t("location"))}" title="${esc(t("location"))}">${icon("pin")}</a>` : ""}
         <button class="icon-btn" id="btnSearch" aria-label="search">${icon("search")}</button>
         <div id="langSlot"></div>
       </header>
@@ -56,7 +63,8 @@
         <div class="info-row">
           ${s.phone ? `<a class="info-chip" href="tel:${esc(s.phone)}">${icon("phone")} ${esc(s.phone)}</a>` : ""}
           ${s.instagram ? `<a class="info-chip" target="_blank" rel="noopener" href="https://instagram.com/${esc(s.instagram.replace("@", ""))}">${icon("insta")} ${esc(s.instagram)}</a>` : ""}
-          ${s["address_" + LX.lang] ? `<span class="info-chip">${icon("pin")} ${esc(s["address_" + LX.lang])}</span>` : ""}
+          ${mapsUrl() ? `<a class="info-chip loc" target="_blank" rel="noopener" href="${esc(mapsUrl())}">${icon("pin")} ${esc(s["address_" + LX.lang] || t("location"))}</a>`
+            : s["address_" + LX.lang] ? `<span class="info-chip">${icon("pin")} ${esc(s["address_" + LX.lang])}</span>` : ""}
         </div>
         ${S.table ? `<div class="services">
             <button class="svc" data-call="captain">${icon("waiter")}<span>${t("call_captain")}</span></button>
@@ -68,6 +76,11 @@
       <div class="cats-wrap"><nav class="cats" id="cats"></nav></div>
       <div class="cat-head" id="catHead"></div>
       <main class="items" id="items"></main>
+      ${eventsHtml()}
+      ${mapsUrl() ? `<section class="loc-card"><a href="${esc(mapsUrl())}" target="_blank" rel="noopener">
+          <span class="loc-pin">${icon("pin")}</span>
+          <span class="loc-txt"><small>LUXUS LOCATION</small><b>${t("location")}</b><span>${esc(s["address_" + LX.lang] || "")}</span></span>
+          <span class="loc-go">${t("open_map")} ${icon(document.documentElement.dir === "rtl" ? "left" : "right")}</span></a></section>` : ""}
       <footer class="footer">
         <button class="fb-card" id="btnFeedback">${icon("chat")}<div><b>${t("feedback")}</b><span>${t("fb_title")}</span></div></button>
         <div class="copy">© LUXUS Cafe &amp; Restaurant</div>
@@ -79,6 +92,7 @@
     $("#btnSearch").onclick = toggleSearch;
     $("#searchInput").oninput = (e) => { S.search = e.target.value.trim().toLowerCase(); renderItems(); };
     $("#btnFeedback").onclick = openFeedback;
+    $$("[data-book]").forEach((b) => (b.onclick = () => openReservation(b.dataset.book)));
     $$(".svc").forEach((b) => (b.onclick = () => callStaff(b.dataset.call, b)));
     if ($("#cartBar")) $("#cartBar").onclick = openCart;
     if ($("#ordersFab")) $("#ordersFab").onclick = openOrders;
@@ -183,7 +197,7 @@
   // ---------------------------------------------------------------- cart
   function addToCart(it, qty = 1, note = "") {
     const line = S.cart.find((l) => l.item_id === it.id && (l.note || "") === (note || ""));
-    if (line) line.qty = Math.min(50, line.qty + qty); else S.cart.push({ item_id: it.id, qty, note });
+    if (line) line.qty = Math.min(10, line.qty + qty); else S.cart.push({ item_id: it.id, qty, note });  // max 10 per item (server rule)
     saveCart(); updateCartBar(true);
     const card = $(`.item-card[data-id="${it.id}"]`);
     if (card) card.outerHTML = cardHtml(it, 0).replace("--i:0", "--i:0;animation:none");
@@ -243,7 +257,7 @@
     if (!S.canOrder) return;
     const ta = $("textarea", body);
     const upd = () => { $(".q", body).textContent = qty; $(".tt", body).textContent = money(qty * it.price); };
-    $$(".qty-step button", body).forEach((b) => (b.onclick = () => { qty = Math.max(1, Math.min(50, qty + +b.dataset.d)); upd(); LX.sound("pop"); }));
+    $$(".qty-step button", body).forEach((b) => (b.onclick = () => { qty = Math.max(1, Math.min(10, qty + +b.dataset.d)); upd(); LX.sound("pop"); }));
     $$(".chip", body).forEach((ch) => (ch.onclick = () => {
       ch.classList.toggle("on");
       const parts = ta.value.split("،").map((x) => x.trim()).filter(Boolean);
@@ -272,7 +286,7 @@
       $$(".cart-line", body).forEach((row) => {
         const l = S.cart[+row.dataset.i];
         $$(".qty-step button", row).forEach((b) => (b.onclick = () => {
-          l.qty += +b.dataset.d;
+          l.qty = Math.min(10, l.qty + +b.dataset.d);
           if (l.qty <= 0) S.cart.splice(+row.dataset.i, 1);
           saveCart(); updateCartBar(); render(); renderItems(false);
         }));
@@ -403,6 +417,60 @@
           await LX.api("POST", "/api/feedback", { kind, rating, text, name: $("#fbName", body).value, phone: $("#fbPhone", body).value, table_token: TOKEN });
         } catch (e) { LX.toast(LX.errText(e.code), "err"); return false; }
         LX.toast(t("fb_thanks"), "ok", 3500); LX.sound("ok");
+      } }] });
+  }
+
+  // ---------------------------------------------------------------- events & reservations (from the old menu)
+  function eventsHtml() {
+    const s = S.settings, canBook = s.reservations_on !== "0";
+    const card = (key, kind, tag, emoji) => `<article class="ev-card ${key}">
+      <div class="ev-art"><span class="ev-emoji">${emoji}</span><i></i><i></i><i></i><span class="ev-tag">${tag}</span></div>
+      <div class="ev-body"><h3>${t(`ev_${key}_t`)}</h3><p class="ev-sub">${t(`ev_${key}_s`)}</p><p class="ev-desc">${t(`ev_${key}_d`)}</p>
+        <div class="ev-acts">${canBook ? `<button class="btn gold" data-book="${kind}">${icon("star")} ${t("book_now")}</button>` : ""}
+          ${s.phone ? `<a class="btn ghost" href="tel:${esc(s.phone)}">${icon("phone")} <span style="direction:ltr">${esc(s.phone)}</span></a>` : ""}</div></div></article>`;
+    return `<section class="events">
+      <div class="ev-head"><span class="ev-kicker">👑 ${t("events_sub")}</span><h2>${t("events_title")}</h2></div>
+      <div class="ev-grid">${card("wedding", "wedding", "VIP CORNER", "💍")}${card("bday", "birthday", "BIRTHDAY PARTY", "🎂")}</div>
+      <p class="ev-note">✦ ${t("ev_note")}</p></section>`;
+  }
+
+  function openReservation(kind) {
+    const kinds = ["wedding", "birthday", "engagement", "graduation", "family", "business", "other"];
+    const d = new Date(), pad = (n) => String(n).padStart(2, "0");
+    const today = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    const last = new Date(Date.now() + 365 * 864e5);
+    const max = `${last.getFullYear()}-${pad(last.getMonth() + 1)}-${pad(last.getDate())}`;
+    const saved = JSON.parse(localStorage.getItem("lx_res_me") || "{}");
+    const body = h(`<form class="res-form" autocomplete="on" onsubmit="return false">
+      <div class="res-kinds">${kinds.map((k) => `<button type="button" class="chip ${k === kind ? "on" : ""}" data-k="${k}">${t("rk_" + k)}</button>`).join("")}</div>
+      <div class="fb-grid"><input class="input" name="name" placeholder="${esc(t("res_name"))}" value="${esc(saved.name || "")}" maxlength="80" autocomplete="name">
+        <input class="input" name="phone" type="tel" placeholder="${esc(t("res_phone"))}" value="${esc(saved.phone || "")}" maxlength="20" autocomplete="tel" dir="ltr"></div>
+      <div class="res-grid3"><label><span>${t("res_date")}</span><input class="input" name="date" type="date" min="${today}" max="${max}" required></label>
+        <label><span>${t("res_time")}</span><input class="input" name="time" type="time" value="20:00"></label>
+        <label><span>${t("res_guests")}</span><input class="input" name="guests" type="number" min="1" max="500" inputmode="numeric" placeholder="10"></label></div>
+      <textarea class="input" name="notes" rows="3" maxlength="600" placeholder="${esc(t("res_notes"))}"></textarea>
+      <input name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;opacity:0;height:0;width:0">
+    </form>`);
+    let sel = kind;
+    $$(".res-kinds .chip", body).forEach((b) => (b.onclick = () => { sel = b.dataset.k; $$(".res-kinds .chip", body).forEach((x) => x.classList.toggle("on", x === b)); LX.sound("pop"); }));
+    LX.modal({ title: `🎉 ${t("res_title")}`, body, sheet: true,
+      actions: [{ label: `${icon("check")} ${t("res_send")}`, cls: "gold lg", onClick: async () => {
+        const f = Object.fromEntries(new FormData(body).entries());
+        const el = body.elements;
+        if ((f.name || "").trim().length < 2) { el.namedItem("name").focus(); LX.toast(LX.errText("res_name"), "err"); return false; }
+        if ((f.phone || "").replace(/\D/g, "").length < 7) { el.namedItem("phone").focus(); LX.toast(LX.errText("res_phone"), "err"); return false; }
+        if (!f.date) { el.namedItem("date").focus(); LX.toast(LX.errText("res_bad_date"), "err"); return false; }
+        try {
+          await LX.api("POST", "/api/reservations", { kind: sel, name: f.name.trim(), phone: f.phone.trim(), date: f.date, time: f.time || "",
+            guests: +f.guests || 0, notes: (f.notes || "").trim(), website: f.website || "" });
+        } catch (e) {
+          const p = S.settings.phone;
+          LX.toast(LX.errText(e.code) + (e.code === "network" && p ? ` – ☎ ${p}` : ""), "err", 6000); LX.sound("err"); return false;
+        }
+        localStorage.setItem("lx_res_me", JSON.stringify({ name: f.name.trim(), phone: f.phone.trim() }));
+        LX.sound("ok"); confetti();
+        LX.modal({ body: `<div class="success"><div class="ring"><svg viewBox="0 0 70 70"><circle cx="35" cy="35" r="30"/><path d="M22 36l9 9 17-19"/></svg></div>
+          <h3>🎉</h3><p class="muted">${t("res_sent")}</p></div>`, actions: [{ label: t("close"), cls: "gold" }] });
       } }] });
   }
 
