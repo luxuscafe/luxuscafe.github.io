@@ -61,8 +61,8 @@
           <div class="tag">${esc(s.shop_tagline || "CAFE & RESTAURANT")}</div></div>
         <p class="welcome">${esc(s["welcome_" + LX.lang] || t("welcome"))}</p>
         <div class="info-row">
-          ${s.phone ? `<a class="info-chip" href="tel:${esc(s.phone)}">${icon("phone")} ${esc(s.phone)}</a>` : ""}
-          ${s.instagram ? `<a class="info-chip" target="_blank" rel="noopener" href="https://instagram.com/${esc(s.instagram.replace("@", ""))}">${icon("insta")} ${esc(s.instagram)}</a>` : ""}
+          ${s.phone ? LX.waBtn(s.phone, "info-chip") : ""}
+          ${LX.instaLink(s.instagram) ? `<a class="info-chip insta" target="_blank" rel="noopener" href="${esc(LX.instaLink(s.instagram).url)}">${icon("insta")} <span dir="ltr">${esc(LX.instaLink(s.instagram).name)}</span></a>` : ""}
           ${mapsUrl() ? `<a class="info-chip loc" target="_blank" rel="noopener" href="${esc(mapsUrl())}">${icon("pin")} ${esc(s["address_" + LX.lang] || t("location"))}</a>`
             : s["address_" + LX.lang] ? `<span class="info-chip">${icon("pin")} ${esc(s["address_" + LX.lang])}</span>` : ""}
         </div>
@@ -83,6 +83,8 @@
           <span class="loc-go">${t("open_map")} ${icon(document.documentElement.dir === "rtl" ? "left" : "right")}</span></a></section>` : ""}
       <footer class="footer">
         <button class="fb-card" id="btnFeedback">${icon("chat")}<div><b>${t("feedback")}</b><span>${t("fb_title")}</span></div></button>
+        <div class="social">${s.phone ? LX.waBtn(s.phone, "btn") : ""}
+          ${LX.instaLink(s.instagram) ? `<a class="btn insta-btn" target="_blank" rel="noopener" href="${esc(LX.instaLink(s.instagram).url)}">${icon("insta")} <span dir="ltr">${esc(LX.instaLink(s.instagram).name)}</span></a>` : ""}</div>
         <div class="copy">© LUXUS Cafe &amp; Restaurant</div>
       </footer>
       ${S.canOrder ? `<div class="cart-bar" id="cartBar"><span class="count" id="cartCount">0</span><span class="lbl">${t("cart")}</span><span class="tot" id="cartTot"></span><span class="go">${icon("cart")}</span></div>` : ""}
@@ -427,7 +429,7 @@
       <div class="ev-art"><span class="ev-emoji">${emoji}</span><i></i><i></i><i></i><span class="ev-tag">${tag}</span></div>
       <div class="ev-body"><h3>${t(`ev_${key}_t`)}</h3><p class="ev-sub">${t(`ev_${key}_s`)}</p><p class="ev-desc">${t(`ev_${key}_d`)}</p>
         <div class="ev-acts">${canBook ? `<button class="btn gold" data-book="${kind}">${icon("star")} ${t("book_now")}</button>` : ""}
-          ${s.phone ? `<a class="btn ghost" href="tel:${esc(s.phone)}">${icon("phone")} <span style="direction:ltr">${esc(s.phone)}</span></a>` : ""}</div></div></article>`;
+          ${s.phone ? LX.waBtn(s.phone, "btn") : ""}</div></div></article>`;
     return `<section class="events">
       <div class="ev-head"><span class="ev-kicker">👑 ${t("events_sub")}</span><h2>${t("events_title")}</h2></div>
       <div class="ev-grid">${card("wedding", "wedding", "VIP CORNER", "💍")}${card("bday", "birthday", "BIRTHDAY PARTY", "🎂")}</div>
@@ -465,7 +467,11 @@
             guests: +f.guests || 0, notes: (f.notes || "").trim(), website: f.website || "" });
         } catch (e) {
           const p = S.settings.phone;
-          LX.toast(LX.errText(e.code) + (e.code === "network" && p ? ` – ☎ ${p}` : ""), "err", 6000); LX.sound("err"); return false;
+          LX.toast(LX.errText(e.code) + (e.code === "network" && p ? ` – WhatsApp ${p}` : ""), "err", 6000); LX.sound("err");
+          if (e.code === "network" && LX.waLink(p)) {  // the cafe system is off: send the booking by WhatsApp instead
+            window.open(LX.waLink(p, `${t("res_title")}: ${t("rk_" + sel)} · ${f.name} · ${f.date} ${f.time || ""} · ${f.guests || ""} · ${f.notes || ""}`), "_blank");
+          }
+          return false;
         }
         localStorage.setItem("lx_res_me", JSON.stringify({ name: f.name.trim(), phone: f.phone.trim() }));
         LX.sound("ok"); confetti();

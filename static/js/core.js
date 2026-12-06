@@ -19,6 +19,24 @@
   LX.nm = (o, f = "name") => (o ? o[`${f}_${LX.lang}`] || o[`${f}_ar`] || o[`${f}_en`] || o[`${f}_ku`] || "" : "");
   LX.money = (n) => `${Number(n || 0).toLocaleString("en-US")} ${LX.t("currency")}`;
   LX.num = (n) => Number(n || 0).toLocaleString("en-US");
+  /** WhatsApp link for an Iraqi / international number: 0750… -> https://wa.me/964750… */
+  LX.waLink = (phone, text) => {
+    let n = String(phone || "").replace(/[^\d+]/g, "");
+    if (n.startsWith("+")) n = n.slice(1);
+    else if (n.startsWith("00")) n = n.slice(2);
+    else if (n.startsWith("0")) n = "964" + n.slice(1);
+    return n.length >= 8 ? `https://wa.me/${n}${text ? "?text=" + encodeURIComponent(text) : ""}` : "";
+  };
+  /** A phone number shown as a green WhatsApp button (with the logo). */
+  LX.waBtn = (phone, cls = "", label) => {
+    const url = LX.waLink(phone);
+    if (!url) return LX.esc(phone || "");
+    return `<a class="wa-link ${cls}" href="${url}" target="_blank" rel="noopener">${LX.icon("whatsapp")}<span dir="ltr">${LX.esc(label || phone)}</span></a>`;
+  };
+  LX.instaLink = (handle) => {
+    const h = String(handle || "").trim().replace(/^@/, "").replace(/^https?:\/\/(www\.)?instagram\.com\//i, "").split(/[/?#]/)[0];
+    return /^[A-Za-z0-9._]{1,30}$/.test(h) ? { url: `https://www.instagram.com/${h}/`, name: "@" + h } : null;
+  };
   LX.errText = (code) => (E[LX.lang] && E[LX.lang][code]) || E.en[code] || code;
 
   // ------------------------------------------------------------------ DOM helpers
@@ -359,6 +377,7 @@
     chat: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/>',
     phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/>',
     insta: '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="0.6" fill="currentColor"/>',
+    whatsapp: '<path d="M3.6 20.4l1.25-4.3A8.6 8.6 0 1 1 8.1 19.3z" stroke-width="1.8"/><path d="M9.1 7.9c.25-.55.55-.6.85-.6h.55c.2 0 .4.08.5.35l.8 1.95c.08.22.03.47-.12.65l-.5.6c-.13.17-.15.4-.03.58.6 1 1.45 1.83 2.45 2.43.18.12.42.1.58-.03l.6-.5c.18-.15.43-.2.65-.12l1.95.8c.27.1.35.3.35.5v.55c0 .3-.05.6-.6.85-.6.3-1.85.6-3.65-.3a9.6 9.6 0 01-4.3-4.3c-.9-1.8-.6-3.05-.3-3.65z" fill="currentColor" stroke="none"/>',
     pin: '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0114 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
     waiter: '<circle cx="12" cy="6" r="3"/><path d="M5 21v-3a7 7 0 0114 0v3"/><path d="M9 13l3 3 3-3"/>',
     flame: '<path d="M12 21c-4 0-6.5-2.6-6.5-6 0-3.8 3.2-5.4 3.5-9 2.2 1.4 3.3 3.3 3.5 5 1-.8 1.6-2 1.7-3.4 2.5 1.8 4.3 4.7 4.3 7.4 0 3.4-2.5 6-6.5 6z"/>',
