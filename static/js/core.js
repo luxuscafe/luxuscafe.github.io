@@ -517,12 +517,24 @@
 
   // ------------------------------------------------------------------ live events
   LX.live = (onEvent, onStatus) => {
-    let es, retry;
+    let es, retry, downTimer, bar = null;
+    // lost for more than a few seconds (cashier PC off / Wi-Fi / Tailscale): a clear red bar, gone again by itself
+    const down = () => {
+      if (downTimer || bar) return;
+      downTimer = setTimeout(() => {
+        bar = LX.h(`<div class="conn-lost">${LX.icon("alert")}<span>${LX.t("conn_lost")}</span></div>`);
+        document.body.appendChild(bar);
+      }, 6000);
+    };
+    const up = () => {
+      clearTimeout(downTimer); downTimer = null;
+      if (bar) { bar.remove(); bar = null; LX.toast(LX.t("conn_back"), "ok", 2500); onEvent({ type: "tick" }); }
+    };
     const open = () => {
       es = new EventSource("/api/events?token=" + encodeURIComponent(LX.token()));
-      es.onopen = () => onStatus && onStatus(true);
+      es.onopen = () => { up(); onStatus && onStatus(true); };
       es.onmessage = (m) => { try { onEvent(JSON.parse(m.data)); } catch (e) {} };
-      es.onerror = () => { onStatus && onStatus(false); es.close(); clearTimeout(retry); retry = setTimeout(open, 3000); };
+      es.onerror = () => { down(); onStatus && onStatus(false); es.close(); clearTimeout(retry); retry = setTimeout(open, 3000); };
     };
     open();
     // safety net: refresh every 20s even if an event is missed

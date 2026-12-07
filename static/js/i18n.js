@@ -326,3 +326,16 @@ Object.assign(window.LX_ERRORS.en, { order_already_accepted: "Sorry, the order w
 Object.assign(window.LX_ERRORS.ku, { res_time_passed: "ئەڤ دەمە بەرێ دەرباز بوویە – دەمەکێ دی هەلبژێرە" });
 Object.assign(window.LX_ERRORS.ar, { res_time_passed: "هذا الوقت فات – اختار وقت لاحق" });
 Object.assign(window.LX_ERRORS.en, { res_time_passed: "That time has already passed – pick a later one" });
+// ---- emergency brake for QR orders
+Object.assign(window.LX_STRINGS.ku, { qr_stop_all: "راوەستاندنا هەمی داخوازێن QR", qr_restart_all: "داخوازێن QR دووبارە ڤەکە",
+  qr_stop_hint: "چ کەس نەشێت ب QR داخوازێ بکەت هەتا تو دووبارە ڤەکەی. مینیو دێ هەر دیار بیت. ئاگەهداری دێ بۆ مدیری چیت.",
+  qr_stopped_banner: "هەمی داخوازێن QR راوەستاندینە – زبون تنێ مینیوێ دبینن" });
+Object.assign(window.LX_STRINGS.ar, { qr_stop_all: "إيقاف كل طلبات QR", qr_restart_all: "تشغيل طلبات QR",
+  qr_stop_hint: "لا أحد يقدر يطلب بالـ QR حتى ترجع تشغّله. المنيو يبقى ينشاف. راح يوصل تنبيه للمدير.",
+  qr_stopped_banner: "كل طلبات QR موقوفة – الزبائن يشوفون المنيو فقط" });
+Object.assign(window.LX_STRINGS.en, { qr_stop_all: "Stop all QR orders", qr_restart_all: "Restart QR orders",
+  qr_stop_hint: "Nobody can order by QR until you turn it back on. The menu stays visible. The manager gets an alert.",
+  qr_stopped_banner: "All QR orders are stopped – customers only see the menu" });
+Object.assign(window.LX_STRINGS.ku, { conn_lost: "پەیوەندی ب کۆمپیوتەرێ کاشێری نەما – دێ ب خۆ دووبارە گرێدەت… (کۆمپیوتەر ڤەکری یە؟ Tailscale ڤەکری یە؟)", conn_back: "پەیوەندی ڤەگەڕیا ✓" });
+Object.assign(window.LX_STRINGS.ar, { conn_lost: "انقطع الاتصال بكمبيوتر الكاشير – يحاول يرجع وحده… (الكمبيوتر شغال؟ Tailscale مفعّل؟)", conn_back: "رجع الاتصال ✓" });
+Object.assign(window.LX_STRINGS.en, { conn_lost: "Lost connection to the cashier PC – reconnecting by itself… (is the PC on? Tailscale on?)", conn_back: "Connection is back ✓" });

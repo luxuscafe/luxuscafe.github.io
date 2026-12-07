@@ -421,10 +421,12 @@
         S.stages[o.id] = o.stage;
       });
       S.orders = r.orders; S.billTotal = r.total; S.openCalls = r.open_calls || [];
-      if (typeof r.open === "boolean" && r.open !== S.tableOpen) {  // the captain opened / closed this table
-        S.tableOpen = r.open; S.canOrder = S.ordering && r.open;
+      const ord = typeof r.ordering === "boolean" ? r.ordering : S.ordering;
+      if ((typeof r.open === "boolean" && r.open !== S.tableOpen) || ord !== S.ordering) {  // table opened / closed, or QR stopped
+        const was = S.canOrder;
+        S.tableOpen = typeof r.open === "boolean" ? r.open : S.tableOpen; S.ordering = ord; S.canOrder = S.ordering && S.tableOpen;
         const y = scrollY; renderShell(); selectCat(S.cat, false); scrollTo(0, y); updateCartBar();
-        if (r.open) { LX.toast(t("table_opened_customer"), "ok", 4000); LX.sound("ok"); }
+        if (S.canOrder && !was) { LX.toast(t("table_opened_customer"), "ok", 4000); LX.sound("ok"); }
       }
       updateOrdersFab(); markCalls();
       if (ordersModal) ordersModal.body.innerHTML = ordersHtml();
