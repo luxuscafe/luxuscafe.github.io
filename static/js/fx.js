@@ -23,6 +23,17 @@
   const ACCENT = { home: "#d4af37", food: "#ff8a3d", cold: "#3fe0d0", soda: "#ff5a68", juice: "#ffb43d", mojito: "#5ef0a0",
     energy: "#a78bfa", hot: "#d49a6a", iced: "#8cc8ff", shake: "#ff8cc8", dessert: "#f5a3d0", icecream: "#8ff0d6", hookah: "#b48cff" };
 
+  // one soft round puff picture per colour, made once (drawing a picture is much cheaper than a gradient each frame)
+  const PUFFS = {};
+  const puff = (c) => {
+    if (PUFFS[c]) return PUFFS[c];
+    const cv = document.createElement("canvas"); cv.width = cv.height = 64;
+    const x = cv.getContext("2d"), grd = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grd.addColorStop(0, `rgba(${c},1)`); grd.addColorStop(0.45, `rgba(${c},0.45)`); grd.addColorStop(1, `rgba(${c},0)`);
+    x.fillStyle = grd; x.fillRect(0, 0, 64, 64);
+    return (PUFFS[c] = cv);
+  };
+
   // ------------------------------------------------------------------ particle kinds
   const K = {
     ember: {
@@ -179,6 +190,25 @@
         g.fillStyle = grd; g.beginPath(); g.arc(p.x, p.y, p.r, 0, TAU); g.fill();
       },
     },
+    // hookah: soft curling ribbons of smoke rising from the bottom and slowly spreading out
+    wisp: {
+      make: (w, h, init) => ({ x: rnd(w * 0.05, w * 0.95), y: init ? rnd(h * 0.4, h * 1.1) : h + rnd(40, 140), vy: -rnd(16, 30), vx: rnd(-6, 6),
+        len: rnd(160, 300), amp: rnd(14, 30), ph: rnd(0, TAU), sp: rnd(0.5, 1.1), wid: rnd(22, 46), life: rnd(13, 20),
+        c: pick(["236,230,255", "214,200,255", "255,255,255", "200,185,240"]) }),
+      upd: (p, dt) => { p.y += p.vy * dt; p.x += p.vx * dt; p.amp += dt * 2.2; p.wid += dt * 3.5; },
+      // drawn as many soft puffs along a curling path: thin where it rises, wide and faint where it spreads
+      draw: (g, p, a, t) => {
+        const img = puff(p.c), N = 16;
+        for (let i = 0; i <= N; i++) {
+          const f = i / N, yy = p.y - f * p.len;
+          const xx = p.x + Math.sin(t * p.sp + p.ph + f * 4.2) * p.amp * (0.3 + f) + Math.sin(t * 0.7 + f * 9 + p.ph) * 6 * f;
+          const r = p.wid * (0.55 + f * 1.9);
+          g.globalAlpha = Math.min(1, a * 0.16 * Math.pow(1 - f, 0.7) * Math.min(1, f * 5 + 0.35));
+          g.drawImage(img, xx - r, yy - r, r * 2, r * 2);
+        }
+        g.globalAlpha = 1;
+      },
+    },
   };
 
   // theme -> list of [kind, count, options]
@@ -195,7 +225,7 @@
     shake: [["blob", 14], ["sprinkle", 22]],
     dessert: [["sprinkle", 40], ["sparkle", 14, { color: "255,200,230" }]],
     icecream: [["snow", 55], ["blob", 8, { colors: ["190,255,230", "255,190,220", "255,240,200"] }]],
-    hookah: [["smoke", 16], ["ember", 12]],
+    hookah: [["wisp", 14], ["smoke", 16], ["ember", 7]],
   };
 
   class Atmosphere {

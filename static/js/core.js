@@ -27,11 +27,21 @@
     else if (n.startsWith("0")) n = "964" + n.slice(1);
     return n.length >= 8 ? `https://wa.me/${n}${text ? "?text=" + encodeURIComponent(text) : ""}` : "";
   };
-  /** A phone number shown as a green WhatsApp button (with the WhatsApp logo). */
-  LX.waBtn = (phone, cls = "", label) => {
+  /** A phone number shown as a green WhatsApp button (with the WhatsApp logo). A tap asks: WhatsApp or call?
+   *  iconOnly: just the round WhatsApp logo (customer menu). */
+  LX.waBtn = (phone, cls = "", label, iconOnly) => {
     const url = LX.waLink(phone);
     if (!url) return LX.esc(phone || "");
-    return `<a class="wa-link ${cls}" href="${url}" data-wa="${url.split("/").pop()}" target="_blank" rel="noopener">${LX.waLogo()}<span dir="ltr">${LX.esc(label || phone)}</span></a>`;
+    return `<a class="wa-link ${cls} ${iconOnly ? "icon-only" : ""}" href="${url}" data-wa="${url.split("/").pop()}" data-phone="${LX.esc(phone)}" target="_blank" rel="noopener" aria-label="WhatsApp" title="WhatsApp">${LX.waLogo()}${iconOnly ? "" : `<span dir="ltr">${LX.esc(label || phone)}</span>`}</a>`;
+  };
+  /** Small sheet: the number + «WhatsApp» + «Call». */
+  LX.contactSheet = (num, phone) => {
+    const web = `https://wa.me/${num}`;
+    const body = LX.h(`<div class="contact-sheet"><div class="cs-num" dir="ltr">${LX.esc(phone || "+" + num)}</div>
+      <a class="btn lg cs-wa" href="${web}" data-wa-go="${num}" target="_blank" rel="noopener">${LX.waLogo()} WhatsApp</a>
+      <a class="btn lg cs-call" href="tel:+${num}">${LX.icon("phone")} ${LX.t("call_phone")}</a></div>`);
+    const md = LX.modal({ body, sheet: true });
+    LX.$$("a", body).forEach((a) => a.addEventListener("click", () => setTimeout(() => md.close(), 400)));
   };
   /** Cashier / captain: button that opens or closes one table for QR orders. */
   LX.qrToggle = (tb) => tb ? `<button class="btn sm qr-toggle ${tb.qr_open ? "green" : ""}" data-qr="${tb.id}" data-open="${tb.qr_open ? 1 : 0}">
@@ -43,13 +53,66 @@
     b.innerHTML = `${LX.icon(open ? "unlock" : "lock")} ${LX.t(open ? "qr_open" : "qr_closed")}`;
     if (after) after();
   }));
+  // ---- table booking (football match ...): cashier, captain, manager
+  const todayIso = () => { const d = new Date(), p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
+  const resWhen = (tb) => { const [d, tm] = String(tb.res_at || "").split(" "); return d === todayIso() ? tm : `${tm} · ${d.slice(8, 10)}/${d.slice(5, 7)}`; };
+  /** small purple label on the table tile */
+  LX.tableResTag = (tb) => tb && tb.res_name ? `<div class="res-tag">${LX.icon("star")}<span>${LX.esc(tb.res_name)}</span><b dir="ltr">${LX.esc(resWhen(tb))}</b></div>` : "";
+  /** the booking box inside the table (or the «Book table» button) */
+  LX.reserveBox = (tb) => !tb ? "" : tb.res_name ? `<div class="res-box">
+      <div class="row wrap" style="gap:8px">${LX.icon("star")}<b>${LX.t("table_booked")}: ${LX.esc(tb.res_name)}</b><span class="pill" dir="ltr">${LX.esc(resWhen(tb))}</span>
+        ${tb.res_phone ? LX.waBtn(tb.res_phone, "btn sm") : ""}</div>
+      ${tb.res_note ? `<div class="dim" style="margin-top:6px">${LX.icon("note")} ${LX.esc(tb.res_note)}</div>` : ""}
+      <div class="dim" style="font-size:11.5px;margin-top:4px">${LX.t("by")}: ${LX.esc(tb.res_by || "")}</div>
+      <div class="row wrap" style="gap:8px;margin-top:10px"><button class="btn green sm" data-arrived="${tb.id}">${LX.icon("check")} ${LX.t("res_arrived")}</button>
+        <button class="btn sm" data-reserve="${tb.id}">${LX.icon("edit")}</button>
+        <button class="btn danger sm" data-unres="${tb.id}">${LX.icon("x")} ${LX.t("res_cancel_booking")}</button></div></div>`
+    : `<button class="btn sm res-btn" data-reserve="${tb.id}">${LX.icon("star")} ${LX.t("book_table")}</button>`;
+  LX.reserveDialog = (tb, after) => {
+    // new booking: 21:00 tonight, or the next full hour when it is already late, or tomorrow 21:00 after 23:00
+    const nextSlot = () => {
+      const n = new Date(), h = n.getHours() + 1;
+      if (h < 21) return [todayIso(), "21:00"];
+      if (h <= 23) return [todayIso(), String(h).padStart(2, "0") + ":00"];
+      const t = new Date(n.getTime() + 864e5);
+      return [`${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`, "21:00"];
+    };
+    const [d0, t0] = tb.res_at ? tb.res_at.split(" ") : nextSlot();
+    const body = LX.h(`<form class="res-dialog" onsubmit="return false">
+      <label><span>${LX.t("res_name")}</span><input class="input" name="name" maxlength="60" value="${LX.esc(tb.res_name || "")}" required></label>
+      <div class="grid2"><label><span>${LX.t("res_date")}</span><input class="input" type="date" name="date" min="${todayIso()}" value="${LX.esc(d0)}"></label>
+        <label><span>${LX.t("res_time")}</span><input class="input" type="time" name="time" value="${LX.esc(t0)}"></label></div>
+      <label><span>${LX.t("res_phone")} (${LX.t("optional")})</span><input class="input" type="tel" name="phone" dir="ltr" maxlength="20" value="${LX.esc(tb.res_phone || "")}"></label>
+      <label><span>${LX.t("note")}</span><input class="input" name="note" maxlength="200" value="${LX.esc(tb.res_note || "")}" placeholder="${LX.esc(LX.t("book_note_ph"))}"></label></form>`);
+    LX.modal({ title: `${LX.icon("star")} ${LX.t("book_table")} · ${LX.t("table")} ${tb.number}`, body,
+      actions: [{ label: `${LX.icon("check")} ${LX.t("save")}`, cls: "gold", onClick: async () => {
+        const f = Object.fromEntries(new FormData(body).entries());
+        try { await LX.api("POST", `/api/tables/${tb.id}/reserve`, f); }
+        catch (e) { LX.toast(LX.errText(e.code), "err"); return false; }
+        LX.toast(LX.t("table_booked") + " ✓", "ok"); if (after) after();
+      } }] });
+    setTimeout(() => body.elements.namedItem("name").focus(), 250);
+  };
+  LX.bindReserve = (root, tables, after) => {
+    const find = (id) => tables.find((x) => String(x.id) === String(id));
+    LX.$$("[data-reserve]", root).forEach((b) => (b.onclick = () => LX.reserveDialog(find(b.dataset.reserve), after)));
+    LX.$$("[data-arrived]", root).forEach((b) => (b.onclick = async () => {
+      await LX.try(() => LX.api("POST", `/api/tables/${b.dataset.arrived}/unreserve`, { arrived: true }), LX.t("table_opened")); if (after) after();
+    }));
+    LX.$$("[data-unres]", root).forEach((b) => (b.onclick = async () => {
+      if (!(await LX.confirm(LX.t("res_cancel_booking") + "?", find(b.dataset.unres).res_name, LX.t("res_cancel_booking"), true))) return;
+      await LX.try(() => LX.api("POST", `/api/tables/${b.dataset.unres}/unreserve`, {}), "✓"); if (after) after();
+    }));
+  };
   /** The real WhatsApp logo: green bubble with the white phone. */
   LX.waLogo = () => `<svg class="wa-logo" viewBox="0 0 32 32" aria-hidden="true"><path fill="#25D366" d="M16 2.5C8.56 2.5 2.5 8.53 2.5 15.94c0 2.37.62 4.68 1.8 6.72L2.4 29.5l7.02-1.84a13.5 13.5 0 006.58 1.68c7.44 0 13.5-6.03 13.5-13.44S23.44 2.5 16 2.5z"/><path fill="#fff" d="M16 4.9c-6.1 0-11.06 4.94-11.06 11.03 0 2.2.65 4.3 1.86 6.1l.29.43-1.12 4.1 4.22-1.1.42.25a11.05 11.05 0 005.39 1.4h.01c6.1 0 11.06-4.95 11.06-11.04S22.1 4.9 16 4.9zm0 20.17h-.01a9.2 9.2 0 01-4.69-1.29l-.34-.2-3.48.92.93-3.4-.22-.35a9.12 9.12 0 01-1.41-4.86c0-5.06 4.12-9.17 9.22-9.17 2.46 0 4.77.96 6.5 2.69a9.1 9.1 0 012.7 6.49c0 5.06-4.13 9.17-9.2 9.17z"/><path fill="#fff" d="M21.05 18.07c-.28-.14-1.64-.81-1.89-.9-.25-.1-.44-.14-.62.14-.18.27-.71.9-.87 1.08-.16.19-.32.21-.6.07-.28-.14-1.17-.43-2.22-1.37-.82-.73-1.38-1.63-1.54-1.91-.16-.28-.02-.43.12-.57.13-.12.28-.32.42-.48.14-.16.18-.28.28-.46.09-.19.05-.35-.02-.49-.07-.14-.62-1.5-.85-2.05-.23-.54-.45-.46-.62-.47h-.53c-.18 0-.48.07-.74.35-.25.27-.97.95-.97 2.31 0 1.37.99 2.68 1.13 2.87.14.18 1.95 2.98 4.73 4.18.66.28 1.18.45 1.58.58.66.21 1.27.18 1.74.11.53-.08 1.64-.67 1.87-1.32.23-.64.23-1.2.16-1.31-.07-.12-.25-.19-.53-.33z"/></svg>`;
   // Phones: open the WhatsApp app itself (wa.me inside Instagram / installed apps sometimes stays on a web page).
   document.addEventListener("click", (e) => {
-    const a = e.target.closest && e.target.closest("a[data-wa]");
+    const pick = e.target.closest && e.target.closest("a[data-wa]");
+    if (pick) { e.preventDefault(); LX.contactSheet(pick.dataset.wa, pick.dataset.phone); return; }  // WhatsApp or call?
+    const a = e.target.closest && e.target.closest("a[data-wa-go]");
     if (!a) return;
-    const num = a.dataset.wa, web = a.href, ua = navigator.userAgent;
+    const num = a.dataset.waGo, web = a.href, ua = navigator.userAgent;
     if (/Android/i.test(ua)) {
       e.preventDefault();
       location.href = `intent://send/?phone=${num}#Intent;scheme=whatsapp;S.browser_fallback_url=${encodeURIComponent(web)};end`;
@@ -78,6 +141,40 @@
     return Math.max(0, Math.floor((b - a) / 60000));
   };
   LX.clock = (stamp) => (stamp ? stamp.slice(11, 16) : "");
+  const WEEKDAYS = {
+    ku: ["یەکشەمب", "دووشەمب", "سێشەمب", "چارشەمب", "پێنجشەمب", "ئەینی", "شەمبی"],
+    ar: ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"],
+    en: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+  };
+  /** "2026-12-20" -> "Sunday 20/12/2026" in the given language. */
+  LX.dateNice = (d, lang = LX.lang) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d || "");
+    if (!m) return d || "";
+    const day = new Date(+m[1], +m[2] - 1, +m[3]).getDay();
+    return `${(WEEKDAYS[lang] || WEEKDAYS.en)[day]} ${m[3]}/${m[2]}/${m[1]}`;
+  };
+  /** The answer to an event booking, in Kurdish + Arabic + English (sent to the customer by WhatsApp). */
+  LX.resMessage = (r, accepted, shop = "LUXUS Cafe & Restaurant") => {
+    const S = window.LX_STRINGS, kind = (l) => (S[l] && S[l]["rk_" + r.kind]) || r.kind, time = r.time || "";
+    if (accepted) return [
+      `✨ ${shop} ✨`, "",
+      `🎉 حجزا تە هاتە پشتڕاستکرن!`, `${r.name} یێ هێژا، ب دلخۆشی حجزا تە بۆ (${kind("ku")}) پشتڕاست دکەین.`,
+      `📅 ${LX.dateNice(r.date, "ku")}`, `🕗 ${time}`, `ل هیڤیا هەوە دمینین 🤍`, "",
+      `🎉 تم تأكيد حجزكم!`, `عزيزنا ${r.name}، يسعدنا تأكيد حجزكم لـ (${kind("ar")}).`,
+      `📅 ${LX.dateNice(r.date, "ar")}`, `🕗 الساعة ${time}`, `بانتظاركم 🤍`, "",
+      `🎉 Your booking is confirmed!`, `Dear ${r.name}, we are happy to confirm your ${kind("en").toLowerCase()} booking.`,
+      `📅 ${LX.dateNice(r.date, "en")}`, `🕗 ${time}`, `We look forward to seeing you 🤍`,
+    ].join("\n");
+    return [
+      `${shop}`, "",
+      `🙏 ببورە ${r.name} یێ هێژا،`, `مخابن نەشێین حجزا (${kind("ku")}) ل ${LX.dateNice(r.date, "ku")} دەمژمێر ${time} وەربگرین.`,
+      `ب دلخۆشی وەختەکێ دی بۆ هەوە رێک دئێخین – پەیوەندیێ ب مە بکەن.`, "",
+      `🙏 نعتذر منكم عزيزنا ${r.name}،`, `للأسف لا نستطيع استقبال حجز (${kind("ar")}) بتاريخ ${LX.dateNice(r.date, "ar")} الساعة ${time}.`,
+      `يسعدنا ترتيب موعد آخر لكم – تواصلوا معنا.`, "",
+      `🙏 We are sorry, dear ${r.name},`, `we cannot take the ${kind("en").toLowerCase()} booking on ${LX.dateNice(r.date, "en")} at ${time}.`,
+      `We would be happy to arrange another time – please contact us.`,
+    ].join("\n");
+  };
 
   // ------------------------------------------------------------------ API
   LX.tokenKey = "lx_token";
@@ -222,14 +319,50 @@
       <div class="login-card">
         ${LX.logo("lg")}
         <div class="login-title">${LX.esc(title || "")}</div>
-        <div class="login-sub">${LX.t("login_pin")}</div>
+        <div class="login-sub"></div>
+        <form class="login-form" autocomplete="on">
+          <input class="input" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="${LX.t("username")}">
+          <div class="pw-wrap"><input class="input" name="password" type="password" autocomplete="current-password" placeholder="${LX.t("password")}">
+            <button type="button" class="pw-eye" title="${LX.t("show")}">${LX.icon("eye")}</button></div>
+          <button class="btn gold block login-go" type="submit">${LX.t("login_btn")}</button>
+        </form>
         <div class="pad-slot"></div>
         <div class="login-err"></div>
+        <button class="link-btn login-mode" type="button"></button>
         <div class="lang-switch slot-lang"></div>
       </div></div>`);
     LX.$(".slot-lang", scr).replaceWith(LX.langSwitch());
-    const pad = LX.pinPad(async (pin, reset) => {
-      const body = { pin, device: LX.deviceKey() };
+    const form = LX.$(".login-form", scr), slot = LX.$(".pad-slot", scr), modeBtn = LX.$(".login-mode", scr);
+    const uIn = form.elements.username, pIn = form.elements.password;
+    let saved = ""; try { saved = localStorage.getItem("lx_user") || ""; } catch (e) {}
+    uIn.value = saved;
+    // a phone that never used a username starts on the PIN pad (staff without a username yet); one tap switches
+    let mode = localStorage.getItem("lx_login_mode") || (saved ? "pw" : "pin");
+    const setMode = (m) => {
+      mode = m;
+      try { localStorage.setItem("lx_login_mode", m); } catch (e) {}
+      form.hidden = m !== "pw"; slot.hidden = m !== "pw" ? false : true;
+      LX.$(".login-sub", scr).textContent = LX.t(m === "pw" ? "login_user" : "login_pin");
+      modeBtn.textContent = LX.t(m === "pw" ? "login_with_pin" : "login_with_user");
+      LX.$(".login-err", scr).textContent = "";
+      setTimeout(() => (m === "pw" ? (uIn.value ? pIn : uIn).focus() : LX.$(".pinpad", scr).focus()), 200);
+    };
+    modeBtn.onclick = () => setMode(mode === "pw" ? "pin" : "pw");
+    LX.$(".pw-eye", form).onclick = () => { pIn.type = pIn.type === "password" ? "text" : "password"; pIn.focus(); };
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      const u = uIn.value.trim(), p = pIn.value;
+      if (!u) return uIn.focus();
+      if (!p) return pIn.focus();
+      const btn = LX.$(".login-go", form); btn.disabled = true;
+      tryLogin({ username: u, password: p }, (shake) => {
+        btn.disabled = false; pIn.value = ""; pIn.focus();
+        if (shake) { form.classList.remove("shake"); void form.offsetWidth; form.classList.add("shake"); }
+      }, () => { try { localStorage.setItem("lx_user", u); } catch (e) {} });
+    };
+    const pad = LX.pinPad((pin, reset) => tryLogin({ pin }, reset));
+    async function tryLogin(creds, reset, onOk) {
+      const body = { ...creds, device: LX.deviceKey() };
       try {
         let r;
         try { r = await LX.api("POST", "/api/login", body, { noAuthRedirect: true }); }
@@ -243,6 +376,7 @@
         }
         if (roles && r.staff.role !== "manager" && !roles.includes(r.staff.role)) { const er = new Error("forbidden"); er.code = "forbidden"; throw er; }
         sessionStorage.setItem(LX.tokenKey, r.token);
+        if (onOk) onOk();
         scr.classList.add("out");
         setTimeout(() => scr.remove(), 500);
         if (r.weak_pin) setTimeout(() => LX.toast(LX.t("weak_pin_warn"), "warn", 7000), 900);
@@ -251,9 +385,10 @@
         LX.$(".login-err", scr).textContent = LX.errText(e.code);
         reset(true);
       }
-    });
-    LX.$(".pad-slot", scr).appendChild(pad);
+    }
+    slot.appendChild(pad);
     document.body.appendChild(scr);
+    setMode(mode);
   });
 
   LX.requireStaff = async ({ title, roles }) => {
@@ -439,6 +574,7 @@
     refresh: '<path d="M20 11a8 8 0 10-2.3 5.7"/><path d="M20 5v6h-6"/>',
     qr: '<rect x="3.5" y="3.5" width="6" height="6"/><rect x="14.5" y="3.5" width="6" height="6"/><rect x="3.5" y="14.5" width="6" height="6"/><path d="M14.5 14.5h2v2h-2zM18.5 18.5h2v2h-2zM14.5 18.5h2M18.5 14.5h2"/>',
     users: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20v-1.5a6 6 0 0112 0V20"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14a5 5 0 016 4.5V20"/>',
+    alert: '<path d="M12 3.5L2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.2v.3"/>',
     image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>',
     db: '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
     sparkle: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',

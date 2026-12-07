@@ -264,3 +264,65 @@ Object.assign(window.LX_STRINGS.en, {
 Object.assign(window.LX_ERRORS.ku, { table_closed: "ئەڤ مێزە بۆ داخوازکرنێ نەهاتیە ڤەکرن – داخوازێ ژ کاپتنی بکە", not_found: "نەهاتە دیتن" });
 Object.assign(window.LX_ERRORS.ar, { table_closed: "هذه الطاولة غير مفعّلة للطلب – اطلب من الكابتن يفعّلها", not_found: "غير موجود" });
 Object.assign(window.LX_ERRORS.en, { table_closed: "This table is not open for ordering – ask the waiter", not_found: "Not found" });
+// ---- printer failure window
+Object.assign(window.LX_STRINGS.ku, { print_failed_title: "چاپ سەرنەکەفت!", retry_all: "هەمیان دووبارە بکە", cancel_all: "هەمیان هەلوەشینە",
+  pk_order: "داخوازی", pk_cancel: "هەلوەشاندن", pk_receipt: "پسوولە", pk_test: "تاقیکرن" });
+Object.assign(window.LX_STRINGS.ar, { print_failed_title: "فشلت الطباعة!", retry_all: "إعادة الكل", cancel_all: "إلغاء الكل",
+  pk_order: "طلب", pk_cancel: "إلغاء مادة", pk_receipt: "وصل", pk_test: "تجربة" });
+Object.assign(window.LX_STRINGS.en, { print_failed_title: "Printing failed!", retry_all: "Retry all", cancel_all: "Cancel all",
+  pk_order: "Order", pk_cancel: "Cancel ticket", pk_receipt: "Receipt", pk_test: "Test" });
+Object.assign(window.LX_ERRORS.ku, { printer_paper_out: "کاغەز نەماییە – رۆلەکا نوو بدانە", printer_cover_open: "دەرێ چاپکەری یێ ڤەکرییە",
+  printer_paper_jam: "کاغەز یێ گیرکری", printer_offline: "چاپکەر یێ ڤەمراندییە یان کێبل یێ ڤەقەتاندییە", printer_not_responding: "چاپکەر بەرسڤێ نادەت – ڤەکرنێ و کێبلێ بپشکنە",
+  printer_unreachable: "پەیوەندی ب چاپکەری نەبوو – ڤەکرنێ و تۆڕێ بپشکنە", printer_error: "خەلەتیەک د چاپکەری دا", printer_no_ip: "IP یا چاپکەری نەهاتیە نڤیسین",
+  printer_not_found: "ئەڤ چاپکەرە د ویندۆزێ دا نینە" });
+Object.assign(window.LX_ERRORS.ar, { printer_paper_out: "خلص الورق – ركّب رول جديد", printer_cover_open: "غطاء الطابعة مفتوح",
+  printer_paper_jam: "الورق عالق بالطابعة", printer_offline: "الطابعة مطفية أو الكيبل مفصول", printer_not_responding: "الطابعة لا ترد – تأكد أنها شغالة والكيبل موصول",
+  printer_unreachable: "ما يوصل للطابعة – تأكد أنها شغالة وموصولة بالشبكة", printer_error: "خطأ بالطابعة", printer_no_ip: "IP الطابعة غير مكتوب",
+  printer_not_found: "هذه الطابعة غير موجودة في ويندوز" });
+Object.assign(window.LX_ERRORS.en, { printer_paper_out: "Out of paper – put in a new roll", printer_cover_open: "Printer cover is open",
+  printer_paper_jam: "Paper jam", printer_offline: "Printer is off or unplugged", printer_not_responding: "Printer does not respond – check power and cable",
+  printer_unreachable: "Cannot reach the printer – check power and network", printer_error: "Printer error", printer_no_ip: "Printer IP is not set",
+  printer_not_found: "This printer is not installed in Windows" });
+// ---- customer cancel, contact sheet, bookings, table booking, username login
+Object.assign(window.LX_STRINGS.ku, {
+  cancel_my_order: "داخوازیێ هەلوەشینە", cancel_my_order_hint: "دێ ڤێ داخوازیێ هەلوەشینی؟ هێشتا نەهاتیە وەرگرتن.", order_cancelled_ok: "داخوازی هاتە هەلوەشاندن ✓",
+  st_cancelled: "هاتە هەلوەشاندن", customer_cancelled: "موشتەری داخوازیا خۆ هەلوەشاند", call_phone: "پەیوەندی بکە",
+  res_ok_toast: "حجزا تە هاتە پەسەندکرن ✓", res_sorry_toast: "ببورە، حجزا تە نەهاتە پەسەندکرن",
+  res_st_new: "چاڤەڕێیا بەرسڤێ", res_st_confirmed: "پەسەندکری ✓", res_st_declined: "نەهاتە پەسەندکرن", res_st_cancelled: "هاتە هەلوەشاندن", res_st_done: "ب دوماهی هات",
+  res_send_msg: "نامێ ب واتسئاپ بهنێرە", res_msg_ok_hint: "نامەیا پەسەندکرنێ بۆ موشتەری بهنێرە", res_msg_sorry_hint: "نامەیا لێبوورینێ بۆ موشتەری بهنێرە",
+  table_booked: "حجزکری", res_arrived: "گەهشتن", res_cancel_booking: "حجزێ هەلوەشینە", book_table: "مێزێ حجز بکە", book_note_ph: "تێبینی (نموونە: رۆژبوون)", optional: "نە پێدڤییە",
+  username: "ناڤێ بکارهێنەری", password: "پەیڤا نهێنی", show: "نیشان بدە", login_btn: "چوونەژوور",
+  login_user: "ناڤێ بکارهێنەری و پەیڤا نهێنی بنڤیسە", login_with_pin: "چوونەژوور ب PIN (کۆدێ کەڤن)", login_with_user: "چوونەژوور ب ناڤ و پەیڤا نهێنی",
+});
+Object.assign(window.LX_STRINGS.ar, {
+  cancel_my_order: "إلغاء الطلب", cancel_my_order_hint: "تريد تلغي هذا الطلب؟ بعده ما انقبل.", order_cancelled_ok: "تم إلغاء الطلب ✓",
+  st_cancelled: "ملغي", customer_cancelled: "الزبون ألغى طلبه", call_phone: "اتصال",
+  res_ok_toast: "تم تأكيد حجزك ✓", res_sorry_toast: "نعتذر، ما نكدر نأكد حجزك",
+  res_st_new: "بانتظار الرد", res_st_confirmed: "مؤكد ✓", res_st_declined: "مرفوض", res_st_cancelled: "ملغي", res_st_done: "منتهي",
+  res_send_msg: "إرسال رسالة واتساب", res_msg_ok_hint: "أرسل رسالة التأكيد للزبون", res_msg_sorry_hint: "أرسل رسالة الاعتذار للزبون",
+  table_booked: "محجوزة", res_arrived: "وصلوا", res_cancel_booking: "إلغاء الحجز", book_table: "حجز الطاولة", book_note_ph: "ملاحظة (مثلاً: عيد ميلاد)", optional: "اختياري",
+  username: "اسم المستخدم", password: "كلمة السر", show: "إظهار", login_btn: "دخول",
+  login_user: "اكتب اسم المستخدم وكلمة السر", login_with_pin: "الدخول برمز PIN (القديم)", login_with_user: "الدخول باسم المستخدم وكلمة السر",
+});
+Object.assign(window.LX_STRINGS.en, {
+  cancel_my_order: "Cancel order", cancel_my_order_hint: "Cancel this order? It has not been accepted yet.", order_cancelled_ok: "Order cancelled ✓",
+  st_cancelled: "Cancelled", customer_cancelled: "Customer cancelled the order", call_phone: "Call",
+  res_ok_toast: "Your booking is confirmed ✓", res_sorry_toast: "Sorry, we could not confirm your booking",
+  res_st_new: "Waiting for reply", res_st_confirmed: "Confirmed ✓", res_st_declined: "Declined", res_st_cancelled: "Cancelled", res_st_done: "Done",
+  res_send_msg: "Send WhatsApp message", res_msg_ok_hint: "Send the confirmation to the customer", res_msg_sorry_hint: "Send the apology to the customer",
+  table_booked: "Booked", res_arrived: "Arrived", res_cancel_booking: "Cancel booking", book_table: "Book table", book_note_ph: "Note (e.g. birthday)", optional: "optional",
+  username: "Username", password: "Password", show: "Show", login_btn: "Log in",
+  login_user: "Enter your username and password", login_with_pin: "Log in with PIN (old way)", login_with_user: "Log in with username & password",
+});
+Object.assign(window.LX_ERRORS.ku, { order_already_accepted: "ببورە، داخوازی بەرێ هاتیە وەرگرتن – نەشێی هەلوەشینی", order_not_found: "داخوازی نەهاتە دیتن",
+  bad_login: "ناڤێ بکارهێنەری یان پەیڤا نهێنی نە دروستە", password_short: "پەیڤا نهێنی دڤێت 6 پیت یان پتر بیت", password_weak: "ئەڤ پەیڤا نهێنیە یا ب ساناهیە – یەکا دی بنڤیسە",
+  username_format: "ناڤێ بکارهێنەری: 3–30 پیت/ژمارە، بێ ڤالاهی", username_taken: "ئەڤ ناڤە بەرێ هاتیە بکارئینان", pin_or_login: "دڤێت PIN یان ناڤێ بکارهێنەری هەبیت" });
+Object.assign(window.LX_ERRORS.ar, { order_already_accepted: "عذراً، الطلب انقبل وما ينلغي – كلّم الكابتن", order_not_found: "الطلب غير موجود",
+  bad_login: "اسم المستخدم أو كلمة السر غلط", password_short: "كلمة السر لازم 6 حروف أو أكثر", password_weak: "كلمة السر سهلة جداً – اختار غيرها",
+  username_format: "اسم المستخدم: 3 إلى 30 حرف/رقم بدون فراغ", username_taken: "اسم المستخدم مستخدم لموظف ثاني", pin_or_login: "لازم يبقى PIN أو اسم مستخدم حتى يكدر يدخل" });
+Object.assign(window.LX_ERRORS.en, { order_already_accepted: "Sorry, the order was already accepted – ask the waiter", order_not_found: "Order not found",
+  bad_login: "Wrong username or password", password_short: "Password must be at least 6 characters", password_weak: "That password is too easy – choose another",
+  username_format: "Username: 3–30 letters/numbers, no spaces", username_taken: "Username already used by someone else", pin_or_login: "Keep a PIN or a username so they can log in" });
+Object.assign(window.LX_ERRORS.ku, { res_time_passed: "ئەڤ دەمە بەرێ دەرباز بوویە – دەمەکێ دی هەلبژێرە" });
+Object.assign(window.LX_ERRORS.ar, { res_time_passed: "هذا الوقت فات – اختار وقت لاحق" });
+Object.assign(window.LX_ERRORS.en, { res_time_passed: "That time has already passed – pick a later one" });
