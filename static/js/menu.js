@@ -3,8 +3,43 @@
   const { t, nm, esc, h, $, $$, icon, money, num } = LX;
   const app = $("#app");
   const m = location.pathname.match(/^\/t\/([^/]+)/);
-  const TOKEN = m ? decodeURIComponent(m[1]) : null;
+  const QS = new URLSearchParams(location.search);
+  const ST = window.LX_STATIC || null;
+  const BOX = ST && ST.box ? ST.box.replace(/\/$/, "") : "";  // Cloudflare mailbox (orders while the cafe PC is off)
+  // the public copy opens a table as /menu/?t=TOKEN when the cafe PC is off
+  const TOKEN = m ? decodeURIComponent(m[1]) : (ST && /^[\w-]{4,64}$/.test(QS.get("t") || "") ? QS.get("t") : null);
+  // the same phone keeps its id when it moves between the public copy and the cafe system (?dev=)
+  if (/^[a-z0-9]{6,40}$/.test(QS.get("dev") || "")) localStorage.setItem("lx_device", QS.get("dev"));
   const DEVICE = localStorage.getItem("lx_device") || (() => { const d = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem("lx_device", d); return d; })();
+  /** Table calls: the cafe system first; if it cannot be reached and there is a mailbox, the mailbox. */
+  async function tApi(method, path, body) {
+    if (!S.mailbox) {
+      try { return await LX.api(method, path, body); }
+      catch (e) { if (e.code !== "network" || !BOX || !/^\/api\/t\/[^/]+(\/orders|\/status\?.*)?$/.test(path)) throw e; }
+    }
+    let res;
+    try {
+      res = await fetch(BOX + path.replace(/^\/api/, ""), { method, cache: "no-store",
+        headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
+    } catch (e) { const er = new Error("network"); er.code = "network"; throw er; }
+    const data = await res.json().catch(() => null);
+    if (!res.ok) { const er = new Error((data && data.detail) || "error"); er.code = er.message; throw er; }
+    S.mailbox = true;
+    (data && data.orders || []).forEach((o) => {  // the mailbox keeps UTC: show the phone's own time
+      const d = new Date(String(o.created_at).replace(" ", "T"));
+      if (!isNaN(d)) o.created_at = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")} ${d.toTimeString().slice(0, 8)}`;
+    });
+    return data;
+  }
+  // in mailbox mode: as soon as the cafe system answers again, go back to it (same phone id → same orders)
+  function watchLive() {
+    if (!ST || !ST.live) return;
+    setInterval(() => {
+      fetch(ST.live + "/api/ping", { cache: "no-store" }).then((r) => {
+        if (r.ok) location.replace(ST.live + "/t/" + encodeURIComponent(TOKEN) + "?dev=" + encodeURIComponent(DEVICE));
+      }).catch(() => {});
+    }, 20000);
+  }
   const CART_KEY = "lx_cart_" + (TOKEN || "public");
 
   const S = {
@@ -61,7 +96,8 @@
           <div class="tag">${esc(s.shop_tagline || "CAFE & RESTAURANT")}</div></div>
         <p class="welcome">${esc(s["welcome_" + LX.lang] || t("welcome"))}</p>
         ${contactIcons()}
-        ${S.table ? `<div class="services">
+        ${S.mailbox ? `<div class="public-hint box">${icon("alert")}<div>${t("box_hint")}</div></div>` : ""}
+        ${S.table && !S.mailbox ? `<div class="services">
             <button class="svc" data-call="captain">${icon("waiter")}<span>${t("call_captain")}</span></button>
             <button class="svc" data-call="bill">${icon("receipt")}<span>${t("request_bill")}</span></button>
             <button class="svc" data-call="coal">${icon("flame")}<span>${t("hookah_coal")}</span></button>
@@ -341,12 +377,15 @@
   async function sendOrder() {
     if (!S.cart.length) return false;
     try {
-      await LX.api("POST", `/api/t/${encodeURIComponent(TOKEN)}/orders`, { device_id: DEVICE, note: S.orderNote || "", items: S.cart.map((l) => ({ item_id: l.item_id, qty: l.qty, note: l.note })) });
+      await tApi("POST", `/api/t/${encodeURIComponent(TOKEN)}/orders`, { device_id: DEVICE, note: S.orderNote || "", items: S.cart.map((l) => {
+        const it = S.items.find((x) => x.id === l.item_id) || {};  // names + price only for showing the order in the mailbox
+        return { item_id: l.item_id, qty: l.qty, note: l.note, name_ku: it.name_ku, name_ar: it.name_ar, name_en: it.name_en, price: it.price };
+      }) });
     } catch (e) { LX.toast(LX.errText(e.code), "err", 3500); LX.sound("err"); if (e.code === "item_unavailable") loadMenu(); return false; }
     S.cart = []; S.orderNote = ""; saveCart(); updateCartBar(); renderItems(false);
     LX.sound("ok"); confetti();
     LX.modal({ body: `<div class="success"><div class="ring"><svg viewBox="0 0 70 70"><circle cx="35" cy="35" r="30"/><path d="M22 36l9 9 17-19"/></svg></div>
-      <h3>${t("order_sent")}</h3><p class="muted">${t("order_sent_sub")}</p></div>`,
+      <h3>${t(S.mailbox ? "box_sent" : "order_sent")}</h3><p class="muted">${t(S.mailbox ? "box_sent_sub" : "order_sent_sub")}</p></div>`,
       actions: [{ label: t("my_orders"), cls: "gold", onClick: () => { setTimeout(openOrders, 300); } }] });
     poll(true);
     return true;
@@ -373,8 +412,8 @@
     const html = S.orders.map((o, i) => {
       const stage = o.stage;
       const steps = ["sent", "accepted", "ready", "served"];
-      const idx = { pending: 0, accepted: 1, ready: 2, served: 3 }[stage] ?? 0;
-      const pillCls = { pending: "orange", accepted: "blue", ready: "green", served: "gold", rejected: "red", cancelled: "red" }[stage];
+      const idx = { queued: 0, pending: 0, accepted: 1, ready: 2, served: 3 }[stage] ?? 0;
+      const pillCls = { queued: "orange", pending: "orange", accepted: "blue", ready: "green", served: "gold", rejected: "red", cancelled: "red" }[stage];
       return `<div class="ord ${stage}" style="animation-delay:${i * 50}ms">
         <div class="ord-head"><span class="t">#${o.id}<small>${LX.clock(o.created_at)}</small></span><span class="pill ${pillCls}">${t("st_" + stage)}</span></div>
         ${stage === "cancelled" ? "" : stage === "rejected" ? (o.reject_reason ? `<p class="muted" style="margin:0 0 8px">${esc(o.reject_reason)}</p>` : "") :
@@ -385,14 +424,14 @@
         ${stage === "pending" ? `<button class="btn ghost sm ord-cancel" data-ocancel="${o.id}">${icon("x")} ${t("cancel_my_order")}</button>` : ""}
       </div>`;
     }).join("");
-    return html + `<div class="bill-total"><span>${t("bill")}</span><span class="v">${money(S.billTotal)}</span></div>`;
+    return S.mailbox ? html : html + `<div class="bill-total"><span>${t("bill")}</span><span class="v">${money(S.billTotal)}</span></div>`;
   }
   let ordersModal = null;
   function openOrders() {
     $("#ordersFab") && $("#ordersFab").classList.remove("alert");
     ordersModal = LX.modal({ title: `${icon("receipt")} ${t("my_orders")} · ${t("table")} ${S.table.number}`, body: ordersHtml(), sheet: true,
       onClose: () => (ordersModal = null),
-      actions: [{ label: `${icon("receipt")} ${t("request_bill")}`, cls: "ghost", onClick: () => { callStaff("bill"); return false; } }] });
+      actions: S.mailbox ? [] : [{ label: `${icon("receipt")} ${t("request_bill")}`, cls: "ghost", onClick: () => { callStaff("bill"); return false; } }] });
     poll(true);
   }
   function updateOrdersFab() {
@@ -410,7 +449,7 @@
     if (!force && Date.now() - S.lastPoll < 4000) return;
     S.lastPoll = Date.now();
     try {
-      const r = await LX.api("GET", `/api/t/${encodeURIComponent(TOKEN)}/status?device=${encodeURIComponent(DEVICE)}`);
+      const r = await tApi("GET", `/api/t/${encodeURIComponent(TOKEN)}/status?device=${encodeURIComponent(DEVICE)}`);
       r.orders.forEach((o) => {
         const prev = S.stages[o.id];
         if (prev && prev !== o.stage) {
@@ -591,9 +630,10 @@
     try { await loadMenu(); } catch (e) { app.innerHTML = `<div class="empty" style="padding-top:30vh">${icon("refresh")}${LX.errText("network")}</div>`; setTimeout(boot, 4000); return; }
     if (TOKEN) {
       try {
-        const r = await LX.api("GET", `/api/t/${encodeURIComponent(TOKEN)}`);
+        const r = await tApi("GET", `/api/t/${encodeURIComponent(TOKEN)}`);
         S.table = r.table; S.ordering = r.ordering; S.tableOpen = r.open !== false; S.canOrder = r.ordering && S.tableOpen;
-      } catch (e) { LX.toast(t("table_invalid"), "err", 4000); }
+      } catch (e) { LX.toast(t(e.code === "network" ? "system_offline" : "table_invalid"), "err", 5000); }
+      if (S.mailbox) watchLive();
     }
     renderShell();
     selectCat(S.cat, false);

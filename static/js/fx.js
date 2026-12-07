@@ -34,8 +34,70 @@
     return (PUFFS[c] = cv);
   };
 
+  // ---- real smoke: soft cloudy pictures made once from fractal noise (not plain circles)
+  const SMOKE = [];
+  const smokeTex = (i) => {
+    if (!SMOKE.length) {
+      const S = 128, hash = (x, y, s) => { const n = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453; return n - Math.floor(n); };
+      const vnoise = (x, y, s) => {
+        const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+        const a = hash(xi, yi, s), b = hash(xi + 1, yi, s), c = hash(xi, yi + 1, s), d = hash(xi + 1, yi + 1, s);
+        return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+      };
+      const tints = [[236, 230, 255], [222, 212, 248], [246, 244, 252], [214, 204, 240]];
+      for (let k = 0; k < 4; k++) {
+        const cv = document.createElement("canvas"); cv.width = cv.height = S;
+        const x = cv.getContext("2d"), img = x.createImageData(S, S), [r, gg, b] = tints[k];
+        for (let py = 0; py < S; py++) for (let px = 0; px < S; px++) {
+          const nx = px / S, ny = py / S, dx = nx - 0.5, dy = ny - 0.5, rr = Math.sqrt(dx * dx + dy * dy) * 2;
+          let n = 0, amp = 0.55, f = 3.2;
+          for (let o = 0; o < 5; o++) { n += vnoise(nx * f + k * 9.1, ny * f + k * 3.7, k + o) * amp; f *= 2.05; amp *= 0.5; }
+          const fall = Math.max(0, 1 - rr); const al = Math.max(0, Math.min(1, (n - 0.32) * 1.9)) * Math.pow(fall, 1.5);
+          const j = (py * S + px) * 4; img.data[j] = r; img.data[j + 1] = gg; img.data[j + 2] = b; img.data[j + 3] = al * 255;
+        }
+        x.putImageData(img, 0, 0); SMOKE.push(cv);
+      }
+    }
+    return SMOKE[i % SMOKE.length];
+  };
+  // a slowly turning wind field: neighbouring smoke moves together and curls like real air
+  const flow = (x, y, t) => [
+    Math.sin(y * 0.011 + t * 0.35) * 14 + Math.sin(y * 0.027 - t * 0.6 + x * 0.004) * 7 + Math.sin(t * 0.13) * 6,
+    Math.cos(x * 0.009 + t * 0.28) * 4,
+  ];
+
   // ------------------------------------------------------------------ particle kinds
   const K = {
+    // hookah: smoke rising from a few places at the bottom (like hookahs), curling, opening up and fading
+    plume: {
+      make: (w, h, init) => {
+        const src = [0.18, 0.5, 0.82][Math.floor(rnd(0, 3))] * w + rnd(-14, 14);
+        return { x: src, y: init ? rnd(h * 0.2, h + 20) : h + rnd(10, 40), vy: -rnd(26, 44), vx: rnd(-5, 5),
+          s: init ? rnd(90, 220) : rnd(26, 46), gs: rnd(16, 26), rot: rnd(0, TAU), vr: rnd(-0.18, 0.18), life: rnd(9, 14),
+          al: rnd(0.22, 0.36), tex: Math.floor(rnd(0, 4)) };
+      },
+      upd: (p, dt, t) => {
+        const [fx, fy] = flow(p.x, p.y, t);
+        p.vx += (fx - p.vx) * dt * 0.6; p.x += p.vx * dt; p.y += (p.vy + fy) * dt;
+        p.vy *= 1 - dt * 0.06;  // warm smoke slows down as it cools
+        p.s += p.gs * dt; p.rot += p.vr * dt;
+      },
+      draw: (g, p, a) => {
+        g.save(); g.globalAlpha = Math.min(1, a * p.al); g.translate(p.x, p.y); g.rotate(p.rot);
+        g.drawImage(smokeTex(p.tex), -p.s / 2, -p.s / 2, p.s, p.s); g.restore();
+      },
+    },
+    // hookah: big, very faint clouds drifting across the room
+    haze: {
+      make: (w, h, init) => ({ x: init ? rnd(-100, w + 100) : rnd(0, 1) < 0.5 ? -250 : w + 250, y: rnd(h * 0.1, h * 0.95),
+        vx: rnd(6, 14) * (rnd(0, 1) < 0.5 ? -1 : 1), vy: -rnd(1, 5), s: rnd(320, 560), rot: rnd(0, TAU), vr: rnd(-0.04, 0.04),
+        life: rnd(30, 50), al: rnd(0.12, 0.2), tex: Math.floor(rnd(0, 4)) }),
+      upd: (p, dt) => { p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt; p.s += dt * 4; },
+      draw: (g, p, a) => {
+        g.save(); g.globalAlpha = Math.min(1, a * p.al); g.translate(p.x, p.y); g.rotate(p.rot);
+        g.drawImage(smokeTex(p.tex), -p.s / 2, -p.s / 2, p.s, p.s); g.restore();
+      },
+    },
     ember: {
       make: (w, h, init) => ({ x: rnd(0, w), y: init ? rnd(0, h) : h + 10, vx: rnd(-8, 8), vy: rnd(-55, -20), r: rnd(1, 3.2),
         c: pick(["255,160,60", "255,110,40", "255,210,120"]), life: rnd(5, 10), ph: rnd(0, TAU) }),
@@ -225,7 +287,7 @@
     shake: [["blob", 14], ["sprinkle", 22]],
     dessert: [["sprinkle", 40], ["sparkle", 14, { color: "255,200,230" }]],
     icecream: [["snow", 55], ["blob", 8, { colors: ["190,255,230", "255,190,220", "255,240,200"] }]],
-    hookah: [["wisp", 14], ["smoke", 16], ["ember", 7]],
+    hookah: [["plume", 46], ["haze", 7], ["ember", 6]],
   };
 
   class Atmosphere {

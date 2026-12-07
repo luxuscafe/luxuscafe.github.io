@@ -339,3 +339,29 @@ Object.assign(window.LX_STRINGS.en, { qr_stop_all: "Stop all QR orders", qr_rest
 Object.assign(window.LX_STRINGS.ku, { conn_lost: "پەیوەندی ب کۆمپیوتەرێ کاشێری نەما – دێ ب خۆ دووبارە گرێدەت… (کۆمپیوتەر ڤەکری یە؟ Tailscale ڤەکری یە؟)", conn_back: "پەیوەندی ڤەگەڕیا ✓" });
 Object.assign(window.LX_STRINGS.ar, { conn_lost: "انقطع الاتصال بكمبيوتر الكاشير – يحاول يرجع وحده… (الكمبيوتر شغال؟ Tailscale مفعّل؟)", conn_back: "رجع الاتصال ✓" });
 Object.assign(window.LX_STRINGS.en, { conn_lost: "Lost connection to the cashier PC – reconnecting by itself… (is the PC on? Tailscale on?)", conn_back: "Connection is back ✓" });
+// ---- password only login
+Object.assign(window.LX_STRINGS.ku, { pw_new_title: "پەیڤا نهێنی یا نوو", pw_first_hint: "جارا ئێکێ یە: پەیڤەکا نهێنی یا تایبەت ب خۆ هەلبژێرە (6 پیت یان پتر).",
+  pw_change_hint: "پەیڤا نهێنی یا نوکە و یا نوو بنڤیسە.", pw_current: "پەیڤا نهێنی یا نوکە", pw_new: "پەیڤا نهێنی یا نوو", pw_repeat: "دووبارە بنڤیسە",
+  pw_mismatch: "هەردوو پەیڤ وەک ئێک نینن", pw_saved: "پەیڤا نهێنی هاتە پاشەکەفتکرن ✓", change_password: "گوهۆڕینا پەیڤا نهێنی" });
+Object.assign(window.LX_STRINGS.ar, { pw_new_title: "كلمة سر جديدة", pw_first_hint: "هذا أول دخول: اختار كلمة سر خاصة بيك (6 حروف أو أكثر، أي حروف أو أرقام أو رموز).",
+  pw_change_hint: "اكتب كلمة السر الحالية والجديدة.", pw_current: "كلمة السر الحالية", pw_new: "كلمة السر الجديدة", pw_repeat: "أعد كتابتها",
+  pw_mismatch: "الكلمتين مو نفس الشي", pw_saved: "انحفظت كلمة السر ✓", change_password: "تغيير كلمة السر" });
+Object.assign(window.LX_STRINGS.en, { pw_new_title: "New password", pw_first_hint: "First login: choose your own password (6+ characters, anything).",
+  pw_change_hint: "Type your current and your new password.", pw_current: "Current password", pw_new: "New password", pw_repeat: "Repeat it",
+  pw_mismatch: "The two passwords are not the same", pw_saved: "Password saved ✓", change_password: "Change password" });
+// ---- Cloudflare mailbox (cafe PC off)
+Object.assign(window.LX_STRINGS.ku, { st_queued: "پاشەکەفتکری", system_offline: "سیستەمێ کافێ نوکە ڤەمراندییە",
+  box_hint: "سیستەمێ کافێ نوکە ڤەمراندییە – داخوازا تە دێ هێتە پاشەکەفتکرن و دێ گەهیتە کاشێری هەر کو ڤەبیت.",
+  box_sent: "داخوازا تە هاتە پاشەکەفتکرن ✓", box_sent_sub: "هەر کو سیستەم ڤەبیت دێ گەهیتە کاشێری، و ل ڤێرێ دێ بینی." });
+Object.assign(window.LX_STRINGS.ar, { st_queued: "محفوظ", system_offline: "نظام الكافي مطفي حالياً",
+  box_hint: "نظام الكافي مطفي حالياً – طلبك ينحفظ ويوصل للكاشير أول ما يشتغل.",
+  box_sent: "انحفظ طلبك ✓", box_sent_sub: "راح يوصل للكاشير أول ما يشتغل النظام، وتشوف حالته هنا." });
+Object.assign(window.LX_STRINGS.en, { st_queued: "Saved", system_offline: "The cafe system is off right now",
+  box_hint: "The cafe system is off right now – your order is saved and reaches the cashier as soon as it is back.",
+  box_sent: "Your order is saved ✓", box_sent_sub: "It reaches the cashier as soon as the system is back; you will see it here." });
+Object.assign(window.LX_ERRORS.ku, { report_pw_short: "پەیڤا نهێنی یا راپۆرتان دڤێت 8 پیت یان پتر بیت", cf_token_missing: "تۆکنا Cloudflare بنڤیسە",
+  cf_token_rights: "تۆکن دەستهەلاتێن پێدڤی نینن", cf_no_internet: "ئینتەرنێت نینە", cf_error: "خەلەتیەک ل Cloudflare" });
+Object.assign(window.LX_ERRORS.ar, { report_pw_short: "كلمة سر التقارير لازم 8 حروف أو أكثر", cf_token_missing: "الصق توكن Cloudflare",
+  cf_token_rights: "التوكن ما عنده الصلاحيات المطلوبة (Workers Scripts + D1)", cf_no_internet: "ما كو إنترنت", cf_error: "خطأ من Cloudflare" });
+Object.assign(window.LX_ERRORS.en, { report_pw_short: "Reports password: 8 characters or more", cf_token_missing: "Paste the Cloudflare token",
+  cf_token_rights: "The token lacks rights (Workers Scripts + D1)", cf_no_internet: "No internet", cf_error: "Cloudflare error" });

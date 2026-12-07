@@ -232,7 +232,7 @@
   };
 
   // ------------------------------------------------------------------ modal / sheet
-  LX.modal = ({ title = "", body = "", actions = [], cls = "", onClose, sheet = false, wide = false } = {}) => {
+  LX.modal = ({ title = "", body = "", actions = [], cls = "", onClose, sheet = false, wide = false, noClose = false } = {}) => {
     const wrap = LX.h(`<div class="lx-modal ${sheet ? "sheet" : ""} ${wide ? "wide" : ""} ${cls}">
       <div class="lx-modal-bg"></div>
       <div class="lx-modal-card" role="dialog">
@@ -262,8 +262,9 @@
       };
       actBox.appendChild(b);
     });
-    LX.$(".lx-modal-bg", wrap).onclick = () => close();
-    const x = LX.$(".x", wrap); if (x) x.onclick = () => close();
+    const x = LX.$(".x", wrap);
+    if (noClose) { if (x) x.remove(); }  // must be answered (e.g. the first password)
+    else { LX.$(".lx-modal-bg", wrap).onclick = () => close(); if (x) x.onclick = () => close(); }
     document.body.appendChild(wrap);
     requestAnimationFrame(() => requestAnimationFrame(() => wrap.classList.add("in")));
     return { el: wrap, body: bodyEl, close };
@@ -326,28 +327,16 @@
             <button type="button" class="pw-eye" title="${LX.t("show")}">${LX.icon("eye")}</button></div>
           <button class="btn gold block login-go" type="submit">${LX.t("login_btn")}</button>
         </form>
-        <div class="pad-slot"></div>
         <div class="login-err"></div>
-        <button class="link-btn login-mode" type="button"></button>
         <div class="lang-switch slot-lang"></div>
       </div></div>`);
     LX.$(".slot-lang", scr).replaceWith(LX.langSwitch());
-    const form = LX.$(".login-form", scr), slot = LX.$(".pad-slot", scr), modeBtn = LX.$(".login-mode", scr);
+    const form = LX.$(".login-form", scr);
     const uIn = form.elements.username, pIn = form.elements.password;
     let saved = ""; try { saved = localStorage.getItem("lx_user") || ""; } catch (e) {}
     uIn.value = saved;
-    // a phone that never used a username starts on the PIN pad (staff without a username yet); one tap switches
-    let mode = localStorage.getItem("lx_login_mode") || (saved ? "pw" : "pin");
-    const setMode = (m) => {
-      mode = m;
-      try { localStorage.setItem("lx_login_mode", m); } catch (e) {}
-      form.hidden = m !== "pw"; slot.hidden = m !== "pw" ? false : true;
-      LX.$(".login-sub", scr).textContent = LX.t(m === "pw" ? "login_user" : "login_pin");
-      modeBtn.textContent = LX.t(m === "pw" ? "login_with_pin" : "login_with_user");
-      LX.$(".login-err", scr).textContent = "";
-      setTimeout(() => (m === "pw" ? (uIn.value ? pIn : uIn).focus() : LX.$(".pinpad", scr).focus()), 200);
-    };
-    modeBtn.onclick = () => setMode(mode === "pw" ? "pin" : "pw");
+    LX.$(".login-sub", scr).textContent = LX.t("login_user");
+    setTimeout(() => (uIn.value ? pIn : uIn).focus(), 250);
     LX.$(".pw-eye", form).onclick = () => { pIn.type = pIn.type === "password" ? "text" : "password"; pIn.focus(); };
     form.onsubmit = (e) => {
       e.preventDefault();
@@ -360,7 +349,6 @@
         if (shake) { form.classList.remove("shake"); void form.offsetWidth; form.classList.add("shake"); }
       }, () => { try { localStorage.setItem("lx_user", u); } catch (e) {} });
     };
-    const pad = LX.pinPad((pin, reset) => tryLogin({ pin }, reset));
     async function tryLogin(creds, reset, onOk) {
       const body = { ...creds, device: LX.deviceKey() };
       try {
@@ -377,18 +365,39 @@
         if (roles && r.staff.role !== "manager" && !roles.includes(r.staff.role)) { const er = new Error("forbidden"); er.code = "forbidden"; throw er; }
         sessionStorage.setItem(LX.tokenKey, r.token);
         if (onOk) onOk();
+        if (r.must_set_password) await LX.newPassword();  // first login with the old PIN: choose a real password now
         scr.classList.add("out");
         setTimeout(() => scr.remove(), 500);
-        if (r.weak_pin) setTimeout(() => LX.toast(LX.t("weak_pin_warn"), "warn", 7000), 900);
         resolve(r.staff);
       } catch (e) {
         LX.$(".login-err", scr).textContent = LX.errText(e.code);
         reset(true);
       }
     }
-    slot.appendChild(pad);
     document.body.appendChild(scr);
-    setMode(mode);
+  });
+
+  /** Choose a new password (cannot be skipped). `old` asks for the current one too. */
+  LX.newPassword = ({ old = false } = {}) => new Promise((resolve) => {
+    const field = (name, ph, ac) => `<div class="pw-wrap"><input class="input" name="${name}" type="password" autocomplete="${ac}" placeholder="${LX.esc(ph)}">
+      <button type="button" class="pw-eye">${LX.icon("eye")}</button></div>`;
+    const body = LX.h(`<form class="login-form np-form" onsubmit="return false">
+      <p class="dim" style="margin:0 0 4px">${LX.t(old ? "pw_change_hint" : "pw_first_hint")}</p>
+      ${old ? field("old", LX.t("pw_current"), "current-password") : ""}
+      ${field("p1", LX.t("pw_new"), "new-password")}${field("p2", LX.t("pw_repeat"), "new-password")}
+      <div class="login-err"></div></form>`);
+    LX.$$(".pw-eye", body).forEach((b) => (b.onclick = () => { const i = b.previousElementSibling; i.type = i.type === "password" ? "text" : "password"; }));
+    const m = LX.modal({ title: LX.t("pw_new_title"), body, onClose: () => resolve(true), noClose: !old,
+      actions: [...(old ? [{ label: LX.t("cancel"), cls: "ghost" }] : []), { label: LX.t("save"), cls: "gold", onClick: async () => {
+        const el = body.elements, e1 = LX.$(".login-err", body);
+        if (el.p1.value !== el.p2.value) { e1.textContent = LX.t("pw_mismatch"); return false; }
+        try { await LX.api("POST", "/api/me/password", { password: el.p1.value, old: el.old ? el.old.value : "" }); }
+        catch (e) { e1.textContent = LX.errText(e.code); return false; }
+        LX.toast(LX.t("pw_saved"), "ok", 3000);
+        return true;
+      } }] });
+    setTimeout(() => LX.$("input", body).focus(), 300);
+    void m;
   });
 
   LX.requireStaff = async ({ title, roles }) => {
@@ -577,6 +586,7 @@
     trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
     edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>',
     eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>',
     lock: '<rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 018 0v3"/><path d="M12 14.5v2.5"/>',
     unlock: '<rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 017.6-1.7"/><path d="M12 14.5v2.5"/>',
     clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/>',

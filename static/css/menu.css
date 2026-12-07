@@ -68,6 +68,8 @@
 .public-hint .ic { width: 34px; height: 34px; color: var(--gold); flex: none; }
 .public-hint.closed { border-color: rgba(255, 173, 77, 0.45); }
 .public-hint.closed .ic { color: #ffad4d; }
+.public-hint.box { border-color: rgba(95, 180, 255, 0.45); }
+.public-hint.box .ic { color: #5fb4ff; }
 
 /* ---------------------------------------------------------------- categories rail */
 .cats-wrap { position: sticky; top: 61px; z-index: 40; padding: 10px 0 12px; background: linear-gradient(180deg, rgba(6, 8, 14, 0.75), rgba(6, 8, 14, 0)); backdrop-filter: blur(6px); }
