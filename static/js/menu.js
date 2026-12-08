@@ -107,7 +107,7 @@
           <div class="tag">${esc(s.shop_tagline || "CAFE & RESTAURANT")}</div></div>
         <p class="welcome">${esc(s["welcome_" + LX.lang] || t("welcome"))}</p>
         ${contactIcons()}
-        ${S.mailbox ? `<div class="public-hint box">${icon("alert")}<div>${t("box_hint")}</div></div>` : ""}
+        ${S.mailbox && !S.offline ? `<div class="public-hint box">${icon("alert")}<div>${t("box_hint")}</div></div>` : ""}
         ${S.table && !S.mailbox ? `<div class="services">
             <button class="svc" data-call="captain">${icon("waiter")}<span>${t("call_captain")}</span></button>
             <button class="svc" data-call="bill">${icon("receipt")}<span>${t("request_bill")}</span></button>
