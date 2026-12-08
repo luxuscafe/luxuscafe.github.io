@@ -26,11 +26,13 @@
   var toLive = /^\/t\//.test(p);  // staff screens are NOT reachable from the public site (Tailscale only)
   if (!toLive) { location.replace(BASE + "/"); return; }
   var done = false;
+  var dev = null; try { dev = localStorage.getItem("lx_device"); } catch (e) {}
   function closed() {
     if (done) return; done = true;
-    // the cafe PC is off: the menu copy here takes the order and keeps it in the Cloudflare mailbox
+    // the cafe PC is off: the menu copy here shows the menu with a "system off" card (or takes the order into the
+    // Cloudflare mailbox) and goes back to the table page by itself as soon as the PC answers again
     var tm = p.match(/^\/t\/([^/?#]+)/);
-    if (BOX && tm) { location.replace(BASE + "/menu/?t=" + encodeURIComponent(tm[1])); return; }
+    if (tm) { location.replace(BASE + "/menu/?t=" + encodeURIComponent(tm[1]) + (dev ? "&dev=" + encodeURIComponent(dev) : "")); return; }
     document.getElementById("msg").innerHTML =
       '<p><b>سیستەم نوکە نە ل سەر هێلە – ببورە</b></p>' +
       '<p><b>النظام غير متصل الآن – نعتذر</b></p>' +
@@ -40,7 +42,6 @@
       '<a class="btn ghost" href="javascript:location.reload()">↻</a>';
   }
   if (!LIVE) { closed(); return; }
-  var dev = null; try { dev = localStorage.getItem("lx_device"); } catch (e) {}
   var q = location.search + (dev ? (location.search ? "&" : "?") + "dev=" + encodeURIComponent(dev) : "");
   var timer = setTimeout(closed, 8000);
   fetch(LIVE + "/api/ping", { cache: "no-store" }).then(function (r) {

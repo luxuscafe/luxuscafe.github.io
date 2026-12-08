@@ -365,3 +365,13 @@ Object.assign(window.LX_ERRORS.ar, { report_pw_short: "كلمة سر التقا�
   cf_token_rights: "التوكن ما عنده الصلاحيات المطلوبة (Workers Scripts + D1)", cf_no_internet: "ما كو إنترنت", cf_error: "خطأ من Cloudflare" });
 Object.assign(window.LX_ERRORS.en, { report_pw_short: "Reports password: 8 characters or more", cf_token_missing: "Paste the Cloudflare token",
   cf_token_rights: "The token lacks rights (Workers Scripts + D1)", cf_no_internet: "No internet", cf_error: "Cloudflare error" });
+// ---- QR table while the cafe PC is off
+Object.assign(window.LX_STRINGS.ku, { off_title: "ببورە، سیستەمێ داخوازان نوکە ڤەمراندییە",
+  off_sub: "نوکە نەشێی ب QR داخوازێ بکەی. دشێی مینیوێ ببینی، یان کاپتنی گازی بکە. هەر کو سیستەم ڤەبیت، ئەڤ پەڕە دێ ب خۆ چیتە سەر مێزا تە.",
+  off_wait: "چاڤەڕێی سیستەمی دکەین…" });
+Object.assign(window.LX_STRINGS.ar, { off_title: "نعتذر منك، نظام الطلبات مطفي الآن",
+  off_sub: "حالياً ما تكدر تطلب بالـQR. تكدر تتصفح المنيو أو تنادي الكابتن، وأول ما يشتغل النظام هاي الصفحة تروح وحدها لطاولتك.",
+  off_wait: "ننتظر رجوع النظام…" });
+Object.assign(window.LX_STRINGS.en, { off_title: "Sorry, ordering is offline right now",
+  off_sub: "You can't order by QR at the moment. Feel free to browse the menu or ask the captain — this page returns to your table by itself as soon as the system is back.",
+  off_wait: "Waiting for the system…" });

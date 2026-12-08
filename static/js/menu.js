@@ -34,11 +34,19 @@
   // in mailbox mode: as soon as the cafe system answers again, go back to it (same phone id → same orders)
   function watchLive() {
     if (!ST || !ST.live) return;
-    setInterval(() => {
-      fetch(ST.live + "/api/ping", { cache: "no-store" }).then((r) => {
-        if (r.ok) location.replace(ST.live + "/t/" + encodeURIComponent(TOKEN) + "?dev=" + encodeURIComponent(DEVICE));
-      }).catch(() => {});
-    }, 20000);
+    const check = () => fetch(ST.live + "/api/ping", { cache: "no-store" }).then((r) => {
+      if (r.ok) location.replace(ST.live + "/t/" + encodeURIComponent(TOKEN) + "?dev=" + encodeURIComponent(DEVICE));
+    }).catch(() => {});
+    setInterval(() => { if (!document.hidden) check(); }, 10000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
+  }
+  // on the cafe system: if it stops answering (the PC was turned off), move to the public copy of the menu,
+  // which comes back here by itself when the PC is on again
+  let liveFails = 0;
+  function liveLost(e) {
+    if (ST || !TOKEN || !e || e.code !== "network") { liveFails = 0; return; }
+    const cdn = S.settings && S.settings.cdn;
+    if (++liveFails >= 3 && cdn) location.replace(cdn + "/menu/?t=" + encodeURIComponent(TOKEN) + "&dev=" + encodeURIComponent(DEVICE));
   }
   const CART_KEY = "lx_cart_" + (TOKEN || "public");
 
@@ -102,7 +110,10 @@
             <button class="svc" data-call="bill">${icon("receipt")}<span>${t("request_bill")}</span></button>
             <button class="svc" data-call="coal">${icon("flame")}<span>${t("hookah_coal")}</span></button>
           </div>` : ""}
-        ${!S.canOrder ? `<div class="public-hint ${S.table && S.ordering && !S.tableOpen ? "closed" : ""}">${icon(S.table && S.ordering && !S.tableOpen ? "lock" : "qr")}<div>${
+        ${S.offline ? `<div class="off-card"><div class="off-ic">${icon("clock")}</div>
+            <h3>${t("off_title")}</h3><p>${t("off_sub")}</p>
+            <div class="off-wait"><i></i><i></i><i></i><span>${t("off_wait")}</span></div></div>` : ""}
+        ${!S.canOrder && !S.offline ? `<div class="public-hint ${S.table && S.ordering && !S.tableOpen ? "closed" : ""}">${icon(S.table && S.ordering && !S.tableOpen ? "lock" : "qr")}<div>${
           S.table ? (S.ordering && !S.tableOpen ? t("table_closed_hint") : t("ordering_off")) : t("public_hint")}</div></div>` : ""}
       </section>
       <div class="cats-wrap"><nav class="cats" id="cats"></nav></div>
@@ -469,7 +480,8 @@
       }
       updateOrdersFab(); markCalls();
       if (ordersModal) ordersModal.body.innerHTML = ordersHtml();
-    } catch (e) { /* offline: try later */ }
+      liveFails = 0;
+    } catch (e) { liveLost(e); /* offline: try later */ }
   }
 
   // the customer cancels his own order while it still waits for the cashier
@@ -632,8 +644,12 @@
       try {
         const r = await tApi("GET", `/api/t/${encodeURIComponent(TOKEN)}`);
         S.table = r.table; S.ordering = r.ordering; S.tableOpen = r.open !== false; S.canOrder = r.ordering && S.tableOpen;
-      } catch (e) { LX.toast(t(e.code === "network" ? "system_offline" : "table_invalid"), "err", 5000); }
-      if (S.mailbox) watchLive();
+        if (S.mailbox && !S.canOrder) S.offline = true;  // PC off and this table was not open: just the apology card
+      } catch (e) {
+        if (e.code === "network" && ST) S.offline = true;  // the cafe PC is off: menu + apology card
+        else LX.toast(t(e.code === "network" ? "system_offline" : "table_invalid"), "err", 5000);
+      }
+      if (S.mailbox || S.offline) watchLive();
     }
     renderShell();
     selectCat(S.cat, false);
