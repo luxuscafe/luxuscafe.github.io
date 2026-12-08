@@ -52,7 +52,7 @@
 
   const S = {
     settings: {}, cats: [], items: [], cat: null, search: "",
-    table: null, canOrder: false,
+    table: null, canOrder: false, closed: [],
     cart: JSON.parse(sessionStorage.getItem(CART_KEY) || "[]"),
     orders: [], billTotal: 0, openCalls: [], stages: {}, lastPoll: 0,
   };
@@ -66,7 +66,10 @@
   const cartCount = () => S.cart.reduce((a, l) => a + l.qty, 0);
   const cartTotal = () => S.cart.reduce((a, l) => a + l.qty * ((itemById(l.item_id) || {}).price || 0), 0);
   const secondary = (o) => (LX.lang === "en" ? o.name_ar : o.name_en);
-  const priceHtml = (p) => `<span class="price">${num(p)}<small>${t("currency")}</small></span>`;
+  const priceHtml = (it) => `<span class="price">${it.old_price ? `<s class="old">${num(it.old_price)}</s>` : ""}${num(it.price)}<small>${t("currency")}</small></span>`;
+  // sections closed today for QR ordering (kitchen off...): only customers at a table see it, not the public menu
+  const isClosed = (catId) => !!S.table && S.closed.includes(catId);
+  const canAdd = (it) => S.canOrder && it.available && !isClosed(it.category_id);
   // Customers on the internet get the photos from the GitHub copy (fast CDN); inside the cafe they come from the PC.
   const LOCAL_HOST = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname);
   const imgSrc = (p) => { const c = S.settings.cdn; return c && !window.LX_STATIC && !LOCAL_HOST && /^\/(static\/img|uploads)\//.test(p) ? c + p : p; };
@@ -113,6 +116,7 @@
         ${S.offline ? `<div class="off-card"><div class="off-ic">${icon("clock")}</div>
             <h3>${t("off_title")}</h3><p>${t("off_sub")}</p>
             <div class="off-wait"><i></i><i></i><i></i><span>${t("off_wait")}</span></div></div>` : ""}
+        ${S.canOrder && S.closed.length ? `<div class="public-hint closed">${icon("lock")}<div>${t("sec_closed_hint")}: <b>${S.cats.filter((c) => S.closed.includes(c.id)).map((c) => esc(nm(c))).join("، ")}</b></div></div>` : ""}
         ${!S.canOrder && !S.offline ? `<div class="public-hint ${S.table && S.ordering && !S.tableOpen ? "closed" : ""}">${icon(S.table && S.ordering && !S.tableOpen ? "lock" : "qr")}<div>${
           S.table ? (S.ordering && !S.tableOpen ? t("table_closed_hint") : t("ordering_off")) : t("public_hint")}</div></div>` : ""}
       </section>
@@ -222,6 +226,7 @@
         const its = S.items.filter((i) => i.category_id === c.id);
         return `<div class="cat-head sec-head" data-cat="${c.id}" style="--accent:${(window.LX_ACCENT || {})[c.theme] || "#d4af37"}">
             <div class="art">${icon(c.theme)}</div><div><h2>${esc(nm(c))}</h2>${nm(c, "desc") ? `<p>${esc(nm(c, "desc"))}</p>` : ""}</div></div>`
+          + (isClosed(c.id) ? `<div class="sec-closed">${icon("lock")}<span>${t("sec_closed")}</span></div>` : "")
           + its.map((it) => cardHtml(it, animate ? n++ : 99)).join("");
       }).join("");
     }
@@ -243,6 +248,7 @@
     const inCart = S.cart.filter((l) => l.item_id === it.id).reduce((a, l) => a + l.qty, 0);
     return `<article class="item-card ${it.available ? "" : "off"}" data-id="${it.id}" style="--i:${Math.min(i, 14)};--accent:${(window.LX_ACCENT || {})[c.theme] || "#d4af37"}">
       ${!it.available ? `<div class="ribbon">${t("unavailable")}</div>` : ""}
+      ${it.old_price ? `<span class="sale-badge">-${it.off}%</span>` : ""}
       ${it.featured ? `<span class="pill gold feat">${icon("star")} </span>` : ""}
       ${inCart ? `<span class="in-cart">${inCart}</span>` : ""}
       <div class="ph">${artHtml(it, c)}</div>
@@ -250,7 +256,7 @@
         <h4>${esc(nm(it))}</h4>
         <div class="sub">${esc(secondary(it) || "")}</div>
         ${nm(it, "desc") ? `<p class="desc">${esc(nm(it, "desc"))}</p>` : ""}
-        <div class="foot">${priceHtml(it.price)}${S.canOrder && it.available ? `<button class="add-btn" aria-label="${t("add")}">${icon("plus")}</button>` : ""}</div>
+        <div class="foot">${priceHtml(it)}${canAdd(it) ? `<button class="add-btn" aria-label="${t("add")}">${icon("plus")}</button>` : ""}</div>
       </div></article>`;
   }
 
@@ -329,15 +335,15 @@
       <div class="is-body">
         <h3>${esc(nm(it))}</h3><div class="sub">${esc(secondary(it) || "")}</div>
         ${nm(it, "desc") ? `<p class="desc">${esc(nm(it, "desc"))}</p>` : ""}
-        <div class="is-row">${priceHtml(it.price)}${S.canOrder ? `<div class="qty-step"><button data-d="-1">${icon("minus")}</button><span class="q">1</span><button data-d="1">${icon("plus")}</button></div>` : ""}</div>
-        ${S.canOrder ? `<div class="chips">${t("quick_notes").map((q) => `<button class="chip">${esc(q)}</button>`).join("")}</div>
+        <div class="is-row">${priceHtml(it)}${canAdd(it) ? `<div class="qty-step"><button data-d="-1">${icon("minus")}</button><span class="q">1</span><button data-d="1">${icon("plus")}</button></div>` : ""}</div>
+        ${canAdd(it) ? `<div class="chips">${t("quick_notes").map((q) => `<button class="chip">${esc(q)}</button>`).join("")}</div>
           <textarea class="input" rows="2" placeholder="${t("note_ph")}"></textarea>` : ""}
       </div>
-      ${S.canOrder ? `<button class="btn gold lg is-add">${icon("cart")} <span>${t("add")}</span> · <span class="tt">${money(it.price)}</span></button>` : '<div style="height:16px"></div>'}
+      ${canAdd(it) ? `<button class="btn gold lg is-add">${icon("cart")} <span>${t("add")}</span> · <span class="tt">${money(it.price)}</span></button>` : '<div style="height:16px"></div>'}
     </div>`);
     const md = LX.modal({ body, sheet: true, cls: "item-sheet" });
     $(".close", body).onclick = () => md.close();
-    if (!S.canOrder) return;
+    if (!canAdd(it)) return;
     const ta = $("textarea", body);
     const upd = () => { $(".q", body).textContent = qty; $(".tt", body).textContent = money(qty * it.price); };
     $$(".qty-step button", body).forEach((b) => (b.onclick = () => { qty = Math.max(1, Math.min(10, qty + +b.dataset.d)); upd(); LX.sound("pop"); }));
@@ -472,6 +478,10 @@
       });
       S.orders = r.orders; S.billTotal = r.total; S.openCalls = r.open_calls || [];
       const ord = typeof r.ordering === "boolean" ? r.ordering : S.ordering;
+      if (Array.isArray(r.closed_cats) && r.closed_cats.join() !== S.closed.join()) {  // a section was closed / opened
+        S.closed = r.closed_cats; S.cart = S.cart.filter((l) => { const it = itemById(l.item_id); return it && !isClosed(it.category_id); });
+        const y = scrollY; renderShell(); selectCat(S.cat, false); scrollTo(0, y); updateCartBar();
+      }
       if ((typeof r.open === "boolean" && r.open !== S.tableOpen) || ord !== S.ordering) {  // table opened / closed, or QR stopped
         const was = S.canOrder;
         S.tableOpen = typeof r.open === "boolean" ? r.open : S.tableOpen; S.ordering = ord; S.canOrder = S.ordering && S.tableOpen;
@@ -643,7 +653,7 @@
     if (TOKEN) {
       try {
         const r = await tApi("GET", `/api/t/${encodeURIComponent(TOKEN)}`);
-        S.table = r.table; S.ordering = r.ordering; S.tableOpen = r.open !== false; S.canOrder = r.ordering && S.tableOpen;
+        S.table = r.table; S.ordering = r.ordering; S.tableOpen = r.open !== false; S.canOrder = r.ordering && S.tableOpen; S.closed = r.closed_cats || [];
         if (S.mailbox && !S.canOrder) S.offline = true;  // PC off and this table was not open: just the apology card
       } catch (e) {
         if (e.code === "network" && ST) S.offline = true;  // the cafe PC is off: menu + apology card
@@ -662,4 +672,7 @@
     }
   }
   boot();
+  // the cafe system (https): a small helper in the phone sends the customer to the public copy of the menu
+  // if the PC is off the next time the table page is opened
+  if (!ST && "serviceWorker" in navigator && window.isSecureContext) navigator.serviceWorker.register("/sw.js").catch(() => {});
 })();

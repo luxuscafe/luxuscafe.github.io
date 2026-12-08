@@ -375,3 +375,16 @@ Object.assign(window.LX_STRINGS.ar, { off_title: "نعتذر منك، نظام �
 Object.assign(window.LX_STRINGS.en, { off_title: "Sorry, ordering is offline right now",
   off_sub: "You can't order by QR at the moment. Feel free to browse the menu or ask the captain — this page returns to your table by itself as soon as the system is back.",
   off_wait: "Waiting for the system…" });
+// ---- offers + sections closed today for QR
+Object.assign(window.LX_STRINGS.ku, { sec_closed: "ئەڤ بەشە ئەڤرۆ داخستییە بۆ داخوازا QR – ببورە", sec_closed_hint: "ئەڤرۆ داخستییە",
+  qr_closed_today: "ئەڤرۆ داخستی (QR)", close_kitchen: "داخستنا مەتبەخێ ئەڤرۆ", open_all_secs: "ڤەکرنا هەمی بەشان" });
+Object.assign(window.LX_STRINGS.ar, { sec_closed: "هذا القسم مسكّر اليوم للطلب بالـQR – نعتذر", sec_closed_hint: "مسكّر اليوم",
+  qr_closed_today: "مسكّر اليوم (QR)", close_kitchen: "سكّر المطبخ اليوم", open_all_secs: "افتح كل الأقسام" });
+Object.assign(window.LX_STRINGS.en, { sec_closed: "This section is closed today for QR orders – sorry", sec_closed_hint: "Closed today",
+  qr_closed_today: "Closed today (QR)", close_kitchen: "Close the kitchen today", open_all_secs: "Open all sections" });
+Object.assign(window.LX_ERRORS.ku, { section_closed: "بەشەک ژ داخوازا تە ئەڤرۆ داخستییە" });
+Object.assign(window.LX_ERRORS.ar, { section_closed: "قسم من طلبك مسكّر اليوم" });
+Object.assign(window.LX_ERRORS.en, { section_closed: "A section in your order is closed today" });
+Object.assign(window.LX_STRINGS.ku, { close_sec_hint: "داخستنا بەشەکێ ئەڤرۆ: کڕیارێ QR دبینیت «ئەڤرۆ داخستییە» و نەشێت داخواز بکەت. مینیوێ گشتی ناگوهۆڕیت، و سبەهی هەمی ب خۆ ڤەدبن." });
+Object.assign(window.LX_STRINGS.ar, { close_sec_hint: "إقفال قسم اليوم: الزبون اللي يمسح QR يشوف «مسكّر اليوم» وما يكدر يطلب منه. المينيو العام ما يتغير، وكل شي ينفتح وحده باچر." });
+Object.assign(window.LX_STRINGS.en, { close_sec_hint: "Close a section today: QR customers see “closed today” and cannot order from it. The public menu does not change; everything opens again tomorrow." });
