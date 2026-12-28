@@ -133,7 +133,7 @@ window.LX_ERRORS = {
         empty_order: "السلة فارغة", too_many_attempts: "محاولات كثيرة خاطئة، حاول بعد 5 دقائق", bad_discount: "الخصم غير صحيح",
         table_has_open_bill: "الطاولة عليها حساب مفتوح", cannot_lock_yourself: "لا يمكنك قفل حسابك",
         remote_pin_short: "من خارج الكافي يجب أن يكون الرمز 6 أرقام أو أكثر", remote_role_blocked: "هذا الحساب لا يمكنه الدخول من خارج الكافي",
-        remote_login_off: "الدخول من خارج الكافي متوقف", bad_repo: "اسم المستودع غير صحيح (مثال: luxus-cafe/luxus-cafe.github.io)",
+        remote_login_off: "الدخول من خارج الكافي متوقف", bad_domain: "الدومين غير صحيح (مثال: luxus.dntouch.com)", bad_repo: "اسم المستودع غير صحيح (مثال: luxus-cafe/luxus-cafe.github.io)",
         online_not_configured: "أكمل إعدادات الأونلاين أولاً", github_token_invalid: "مفتاح GitHub غير صحيح أو منتهي",
         github_repo_not_found: "المستودع غير موجود أو المفتاح لا يملك صلاحية عليه", github_no_write: "المفتاح لا يملك صلاحية الكتابة" },
   en: { bad_pin: "Wrong PIN", item_unavailable: "An item is not available", slow_down: "Please wait a moment and try again",
@@ -144,7 +144,7 @@ window.LX_ERRORS = {
         empty_order: "Cart is empty", too_many_attempts: "Too many wrong attempts, try in 5 minutes", bad_discount: "Invalid discount",
         table_has_open_bill: "Table has an open bill", cannot_lock_yourself: "You cannot lock your own account",
         remote_pin_short: "From outside the cafe the PIN must be 6+ digits", remote_role_blocked: "This account cannot log in from outside the cafe",
-        remote_login_off: "Login from outside the cafe is turned off", bad_repo: "Invalid repository (e.g. luxus-cafe/luxus-cafe.github.io)",
+        remote_login_off: "Login from outside the cafe is turned off", bad_domain: "Invalid domain (e.g. luxus.dntouch.com)", bad_repo: "Invalid repository (e.g. luxus-cafe/luxus-cafe.github.io)",
         online_not_configured: "Finish the online settings first", github_token_invalid: "GitHub token is wrong or expired",
         github_repo_not_found: "Repository not found or the token has no access", github_no_write: "The token cannot write" },
 };
